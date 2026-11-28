@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MexGrid Project Studio — Coloring &amp; Build Suite</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-soft: #eef3fb;
+      --primary: #0b74c9;
+      --primary-dark: #08599b;
+      --text: #111827;
+      --muted: #5f6b7d;
+      --border: #e2e8f0;
+      --accent-blue: #2563eb;
+      --success-bg: #ecfdf5;
+      --success-text: #047857;
+      --success-border: #a7f3d0;
+      --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.05);
+      --shadow-nav: 0 10px 30px rgba(15, 23, 42, 0.12);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #e5eaf2;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: var(--bg);
+      position: relative;
+      padding-bottom: 96px;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.08);
+    }
+
+    .studio-header {
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: #fff;
+      display: grid; place-items: center; font-weight: 800; font-size: 14px; flex-shrink: 0; overflow: hidden;
+    }
+    .brand-mark img { width: 100%; height: 100%; object-fit: cover; }
+    .brand-name { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .plan-pill {
+      background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border);
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; flex-shrink: 0;
+    }
+
+    .screen { display: none; padding: 18px 16px 12px; animation: fadeIn 0.18s ease; }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .screen-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .page-title { margin: 0; font-size: 23px; font-weight: 800; letter-spacing: -0.3px; }
+    .page-subtitle { margin: 4px 0 14px; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 17px; cursor: pointer;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+
+    .primary-cta {
+      width: 100%; background: var(--primary); color: #fff; border: none;
+      border-radius: var(--radius-md); padding: 13px 16px; font-size: 15px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 6px 18px rgba(11, 116, 201, 0.25);
+    }
+    .primary-cta:hover { background: var(--primary-dark); }
+    .primary-cta.install-ready { background: #059669; box-shadow: 0 6px 18px rgba(5, 150, 105, 0.25); }
+    .primary-cta.install-ready:hover { background: #047857; }
+
+    .panel-box {
+      background: var(--surface); border-radius: var(--radius-lg); padding: 14px;
+      box-shadow: var(--shadow-card); border: 1px solid var(--border); margin-bottom: 12px;
+    }
+
+    .field-group { margin-bottom: 12px; }
+    .field-group:last-child { margin-bottom: 0; }
+    .field-label { display: block; font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+
+    .input, .textarea, .select {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      font-size: 13.5px; font-family: inherit; background: #fff; color: var(--text); margin-bottom: 10px;
+    }
+    .input:last-child, .textarea:last-child, .select:last-child { margin-bottom: 0; }
+    .textarea { min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+    .project-list, .option-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+
+    .project-card {
+      background: var(--surface); border-radius: var(--radius-lg); padding: 14px;
+      display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow-card);
+      border: 1px solid #edf2f7; border-left: 4px solid var(--accent-blue);
+    }
+
+    .project-icon {
+      width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+      color: #fff; font-size: 22px; font-weight: 700; flex-shrink: 0; overflow: hidden;
+    }
+
+    .project-meta { flex: 1; min-width: 0; cursor: pointer; }
+    .project-title { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .project-sub { font-size: 12px; color: var(--muted); line-height: 1.38; }
+
+    .status-badge {
+      display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; background: #eff6ff; color: var(--primary-dark);
+      border: 1px solid #bfdbfe;
+    }
+    .status-badge.ready {
+      background: var(--success-bg); color: var(--success-text); border-color: var(--success-border);
+    }
+
+    .card-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+
+    .install-chip-btn {
+      background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe;
+      border-radius: 8px; padding: 6px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .install-chip-btn.ready {
+      background: var(--success-bg); color: var(--success-text); border-color: var(--success-border);
+    }
+
+    .delete-box {
+      background: var(--primary); color: #fff; border: none; width: 32px; height: 32px;
+      border-radius: 8px; font-size: 13px; cursor: pointer; display: grid; place-items: center;
+    }
+
+    .option-card {
+      background: var(--surface-soft); border-radius: var(--radius-lg); padding: 14px;
+      display: flex; align-items: center; gap: 13px; cursor: pointer;
+      border: 1.5px solid transparent; border-left: 4px solid var(--accent-blue); box-shadow: var(--shadow-card);
+    }
+    .option-badge { width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; flex-shrink: 0; }
+    .option-content { flex: 1; min-width: 0; }
+    .option-title { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+    .option-desc { font-size: 12.8px; color: var(--muted); line-height: 1.38; }
+    .chevron { font-size: 20px; color: #475569; font-weight: 600; }
+
+    .source-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .source-btn {
+      background: var(--surface); border: 2px solid var(--border); border-radius: 12px;
+      padding: 10px 6px; font-size: 12.5px; font-weight: 700; color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .source-btn.selected { border-color: var(--primary); background: #eff6ff; color: var(--primary-dark); }
+
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .sec-btn {
+      flex: 1; min-width: 110px; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+      font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .sec-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .progress-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+    .progress-bar-bg { height: 8px; background: #dbeafe; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .progress-bar-fill { height: 100%; background: var(--primary); transition: width 0.2s ease; }
+
+    .color-choices { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .color-chip { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #cbd5e1; cursor: pointer; }
+    .color-chip.active { box-shadow: 0 0 0 2.5px var(--text); transform: scale(1.08); }
+
+    .logo-grid-20 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+    .logo-item { height: 52px; border-radius: 12px; border: 2px solid transparent; color: #fff; font-size: 20px; font-weight: 700; display: grid; place-items: center; cursor: pointer; }
+    .logo-item.active { border-color: var(--text); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--primary); }
+    .logo-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+    .small-btn { border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    .icon-preview-box {
+      width: 68px; height: 68px; border-radius: 16px; background: #0ea5e9; color: #fff;
+      display: grid; place-items: center; font-size: 28px; font-weight: 800; overflow: hidden;
+      border: 2px solid #e2e8f0; flex-shrink: 0;
+    }
+    .icon-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+
+    .color-input-row { display: flex; align-items: center; gap: 8px; }
+    .color-input-row input[type="color"] { width: 42px; height: 38px; border: none; background: transparent; cursor: pointer; }
+
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; font-weight: 600;
+    }
+    .switch-row:last-child { border-bottom: none; }
+    .switch-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #2563eb; cursor: pointer; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tool-btn { padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-soft); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tool-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .palette { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #cbd5e1; cursor: pointer; }
+    .swatch.active { box-shadow: 0 0 0 2.5px var(--text); }
+    .canvas-wrap { width: 100%; aspect-ratio: 4 / 3; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 12px; overflow: hidden; touch-action: none; }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .engine-log {
+      margin-top: 10px; padding: 11px 12px; border-radius: 12px;
+      background: #f0f9ff; border: 1px solid #bae6fd; color: #0c4a6e;
+      font-size: 12.5px; line-height: 1.5; word-break: break-word;
+    }
+    .engine-log.ready {
+      background: var(--success-bg); border-color: var(--success-border); color: #065f46;
+    }
+
+    .bottom-nav-wrap {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 28px); max-width: 452px; background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px); border-radius: 22px; box-shadow: var(--shadow-nav);
+      border: 1px solid #e2e8f0; display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 8px 6px; z-index: 40;
+    }
+    .nav-item {
+      border: none; background: transparent; display: flex; flex-direction: column;
+      align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted);
+      cursor: pointer; padding: 6px 4px; border-radius: 14px;
+    }
+    .nav-item.active { color: var(--primary); background: #eff6ff; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="studio-header" id="mainHeader">
+      <div class="brand-left">
+        <div class="brand-mark" id="topBrandLogo">MG</div>
+        <div style="min-width:0;">
+          <div class="brand-name">MexGrid Project Studio</div>
+          <div class="brand-sub">GitHub APK Workflow &amp; Direct Install</div>
+        </div>
+      </div>
+      <div class="plan-pill" id="planBadge">Pro Active</div>
+    </header>
+
+    <!-- FIRST PAGE: MY PROJECTS + APP NAME & PACKAGE NAME + CREATE -->
+    <section class="screen active" id="screen-projects">
+      <div class="screen-top-row">
+        <h1 class="page-title">My Projects</h1>
+        <button class="icon-btn" onclick="openColoringStudio('Coloring Studio', 'mandala')" title="Coloring Studio">🎨</button>
+      </div>
+
+      <div class="panel-box">
+        <label class="field-label" for="firstPageAppName">Application Name</label>
+        <input type="text" class="input" id="firstPageAppName" value="MyWebApp" oninput="onFirstPageNameChange(this.value)" placeholder="Enter application name" />
+
+        <label class="field-label" for="firstPagePackageName">Package Name</label>
+        <input type="text" class="input" id="firstPagePackageName" value="com.mexgrid.mywebapp" placeholder="com.mexgrid.appname" />
+
+        <button class="primary-cta" onclick="createProjectFromFirstPage()">
+          <span>+</span>
+          <span>Create Project (HTML / Link / File)</span>
+        </button>
+      </div>
+
+      <div class="project-list" id="projectList"></div>
+    </section>
+
+    <!-- SCREEN 2: SOURCE CHOICE (HTML / LINK / FILE) -->
+    <section class="screen" id="screen-create">
+      <div class="screen-top-row">
+        <h1 class="page-title">Select Source &amp; Create</h1>
+        <button class="icon-btn" onclick="showScreen('screen-projects')" title="Back">←</button>
+      </div>
+      <p class="page-subtitle">
+        Project: <strong id="activeDraftSummary">MyWebApp (com.mexgrid.mywebapp)</strong><br/>
+        Choose HTML Code, Link / URL, or File, then continue through Levels 1–10.
+      </p>
+
+      <div class="source-grid">
+        <button type="button" class="source-btn selected" id="src-btn-html" onclick="selectSource('html')">
+          <span>&lt;/&gt;</span><span>HTML Code</span>
+        </button>
+        <button type="button" class="source-btn" id="src-btn-link" onclick="selectSource('link')">
+          <span>🔗</span><span>Link / URL</span>
+        </button>
+        <button type="button" class="source-btn" id="src-btn-file" onclick="selectSource('file')">
+          <span>📁</span><span>File</span>
+        </button>
+      </div>
+
+      <div class="panel-box" id="panel-html">
+        <label class="field-label">HTML Code</label>
+        <textarea class="textarea" id="inputHtmlCode"></textarea>
+      </div>
+
+      <div class="panel-box" id="panel-link" style="display:none;">
+        <label class="field-label">Web / GitHub URL</label>
+        <input type="url" class="input" id="inputLinkUrl" value="https://gourab127.github.io/MexGrid-App-Studio/" />
+      </div>
+
+      <div class="panel-box" id="panel-file" style="display:none;">
+        <label class="field-label">Select File</label>
+        <input type="file" class="input" id="inputFileObj" accept=".html,.htm,.pdf,.json,.png,.jpg,.jpeg" onchange="onFileChosen(event)" />
+        <div id="chosenFileText" style="font-size:12.5px;color:var(--muted);">No file selected.</div>
+      </div>
+
+      <div class="action-row">
+        <button type="button" class="sec-btn" onclick="showScreen('screen-projects')">Back</button>
+        <button type="button" class="sec-btn primary" style="flex:2;" onclick="startBuildLevels()">Save to List &amp; Next (Level 1) ›</button>
+      </div>
+    </section>
+
+    <!-- LEVELS 1 TO 10 -->
+    <section class="screen" id="screen-levels">
+      <div class="progress-top">
+        <span id="levelTitleLabel">Level 1 / 10</span>
+        <span id="levelPercentLabel">10%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="levelProgressFill" style="width:10%;"></div>
+      </div>
+
+      <div class="panel-box" id="levelBodyCard"></div>
+
+      <div class="engine-log" id="levelEngineStatus">
+        Level 1–10 Engine: Pick colors and logo across 10 levels, then proceed to Build &amp; Install.
+      </div>
+
+      <div class="action-row">
+        <button type="button" class="sec-btn" onclick="prevLevel()">‹ Back</button>
+        <button type="button" class="sec-btn primary" style="flex:2;" id="nextLevelBtn" onclick="nextLevel()">Next ›</button>
+      </div>
+    </section>
+
+    <!-- BUILD & INSTALL SCREEN: GITHUB WORKFLOW TRIGGER + APK DOWNLOAD URL + INSTALL STATUS -->
+    <section class="screen" id="screen-install">
+      <div class="screen-top-row">
+        <h1 class="page-title" style="font-size:20px;">Build &amp; Install</h1>
+        <button class="icon-btn" onclick="showScreen('screen-projects')" title="Projects">←</button>
+      </div>
+      <p class="page-subtitle">
+        Configure app identity, WebView toggles, and GitHub workflow trigger to build and install the APK.
+      </p>
+
+      <!-- Install Status Banner -->
+      <div class="panel-box">
+        <div class="field-label">Install Status</div>
+        <div class="engine-log" id="installStatusBox" style="margin-top:0;">
+          <strong>Status:</strong> <span id="installStatusText">Draft</span> — Set or trigger a GitHub APK build to reach <strong>Ready to Install APK</strong>.
+        </div>
+
+        <div class="field-group" style="margin-top:12px;">
+          <label class="field-label" for="instApkDownloadUrl">APK Download URL (GitHub Release / Direct .apk)</label>
+          <input type="url" class="input" id="instApkDownloadUrl" placeholder="https://github.com/owner/repo/releases/download/v1.0.0/app-release.apk" oninput="onApkUrlChange(this.value)" />
+        </div>
+
+        <button type="button" class="primary-cta" id="installApkBtn" onclick="installOrDownloadApk()">
+          <span>📲</span>
+          <span id="installApkBtnLabel">Install APK (Set APK URL First)</span>
+        </button>
+      </div>
+
+      <!-- GitHub Workflow Trigger Card -->
+      <div class="panel-box">
+        <div class="field-label">GitHub Workflow Trigger (APK Builder)</div>
+        <div class="field-group">
+          <label class="field-label" for="ghOwner">GitHub Owner / Username</label>
+          <input type="text" class="input" id="ghOwner" value="gourab127" oninput="saveWorkflowSettings()" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ghRepo">GitHub Repository Name</label>
+          <input type="text" class="input" id="ghRepo" value="mexgrid-apk-builder" oninput="saveWorkflowSettings()" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ghEventType">Workflow Dispatch Event Type</label>
+          <input type="text" class="input" id="ghEventType" value="build-webview-apk" oninput="saveWorkflowSettings()" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ghToken">GitHub Token (Optional in browser)</label>
+          <input type="password" class="input" id="ghToken" placeholder="github_pat_... (used only in memory for dispatch)" />
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="sec-btn primary" onclick="triggerGitHubWorkflow()">⚙️ Trigger GitHub APK Build</button>
+          <button type="button" class="sec-btn" onclick="copyDispatchCurl()">📋 Copy Dispatch CLI</button>
+        </div>
+
+        <div class="engine-log" id="workflowLogBox">
+          <strong>GitHub Workflow Ready:</strong> Triggers <code>repository_dispatch</code> with full app &amp; WebView config.
+        </div>
+      </div>
+
+      <!-- Application Icon -->
+      <div class="panel-box">
+        <div class="field-label">Application Icon</div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="icon-preview-box" id="finalAppIconBox">MG</div>
+          <div style="flex:1;">
+            <input type="file" accept="image/*" onchange="uploadCustomLogo(event)" style="font-size:12px;width:100%;" />
+            <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Uses Level 3 logo or uploaded icon</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- App Identity & Version -->
+      <div class="panel-box">
+        <div class="field-group">
+          <label class="field-label" for="instAppName">Application Name</label>
+          <input type="text" class="input" id="instAppName" value="MyWebApp" oninput="state.appName=this.value" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="instPkgName">Package Name</label>
+          <input type="text" class="input" id="instPkgName" value="com.mexgrid.mywebapp" oninput="state.packageName=this.value" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="instVersionName">Version Name</label>
+          <input type="text" class="input" id="instVersionName" value="1.0.0" oninput="state.versionName=this.value" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="instVersionCode">Version Code</label>
+          <input type="text" class="input" id="instVersionCode" value="1" oninput="state.versionCode=this.value" />
+        </div>
+      </div>
+
+      <!-- Title Bar Color & Screen Rotation Method -->
+      <div class="panel-box">
+        <div class="field-group">
+          <label class="field-label" for="instTitleBarHex">Title Bar Background Color</label>
+          <div class="color-input-row">
+            <input type="color" id="instTitleBarPicker" value="#3F51B5" oninput="syncTitleBarColor(this.value)" />
+            <input type="text" class="input" id="instTitleBarHex" value="#3F51B5" style="margin-bottom:0;" oninput="syncTitleBarColor(this.value)" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="instRotationMethod">Screen Rotation Method</label>
+          <select class="select" id="instRotationMethod" onchange="state.rotation=this.value">
+            <option value="Auto Rotate" selected>Auto Rotate</option>
+            <option value="Portrait">Portrait</option>
+            <option value="Landscape">Landscape</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- All 10 WebView Toggles -->
+      <div class="panel-box">
+        <div class="switch-row"><span>Fullscreen Mode</span><input type="checkbox" id="optFullscreen" /></div>
+        <div class="switch-row"><span>Hide Title Bar</span><input type="checkbox" id="optHideTitle" /></div>
+        <div class="switch-row"><span>Allow Long Press</span><input type="checkbox" id="optLongPress" checked /></div>
+        <div class="switch-row"><span>Show Loading UI</span><input type="checkbox" id="optLoadingUi" checked /></div>
+        <div class="switch-row"><span>Allow Zoom</span><input type="checkbox" id="optAllowZoom" checked /></div>
+        <div class="switch-row"><span>PC Mode</span><input type="checkbox" id="optPcMode" /></div>
+        <div class="switch-row"><span>Allow Media Autoplay</span><input type="checkbox" id="optAutoplay" /></div>
+        <div class="switch-row"><span>Allow Swiping to Refresh</span><input type="checkbox" id="optSwipeRefresh" checked /></div>
+        <div class="switch-row"><span>Allow Using Camera</span><input type="checkbox" id="optCamera" /></div>
+        <div class="switch-row"><span>Allow Using Microphone</span><input type="checkbox" id="optMicrophone" /></div>
+      </div>
+
+      <!-- Export / Save Actions -->
+      <div class="panel-box">
+        <div class="action-row" style="margin-top:0;">
+          <button type="button" class="sec-btn" onclick="saveCurrentToProjectList()">💾 Save Project</button>
+          <button type="button" class="sec-btn" onclick="downloadUnifiedJson()">⬇️ Config (.json)</button>
+          <button type="button" class="sec-btn" onclick="downloadUnifiedHtml()">📦 Bundle (.html)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLORING STUDIO -->
+    <section class="screen" id="screen-coloring">
+      <div class="screen-top-row">
+        <h1 class="page-title" style="font-size:20px;" id="coloringTitle">Coloring Studio</h1>
+        <button class="icon-btn" onclick="showScreen('screen-projects')" title="Back">←</button>
+      </div>
+      <div class="panel-box">
+        <div class="toolbar">
+          <button class="tool-btn active" id="tool-fill" onclick="setTool('fill')">🪣 Flood Fill</button>
+          <button class="tool-btn" id="tool-brush" onclick="setTool('brush')">🖌️ Brush</button>
+          <button class="tool-btn" id="tool-eraser" onclick="setTool('eraser')">🧽 Eraser</button>
+          <button class="tool-btn" onclick="undoCanvas()">↩️ Undo</button>
+          <button class="tool-btn" onclick="drawColoringTemplate('mandala')">🌸 Mandala</button>
+          <button class="tool-btn" onclick="drawColoringTemplate('star')">⭐ Star</button>
+        </div>
+        <div class="palette" id="paletteBox"></div>
+        <div class="canvas-wrap"><canvas id="coloringCanvas" width="600" height="450"></canvas></div>
+        <div class="action-row">
+          <button class="sec-btn primary" onclick="saveColoringToList()">💾 Save to My Projects</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEMPLATES & PROFILE -->
+    <section class="screen" id="screen-templates">
+      <h1 class="page-title">Templates</h1>
+      <div class="option-list">
+        <div class="option-card" onclick="openColoringStudio('Mandala Coloring', 'mandala')">
+          <div class="option-badge" style="background:#dbeafe;color:#1d4ed8;">🌸</div>
+          <div class="option-content"><div class="option-title">Mandala Coloring</div><div class="option-desc">Flood-fill coloring outline</div></div>
+          <div class="chevron">›</div>
+        </div>
+        <div class="option-card" onclick="openColoringStudio('Starburst Art', 'star')">
+          <div class="option-badge" style="background:#fef9c3;color:#ca8a04;">⭐</div>
+          <div class="option-content"><div class="option-title">Starburst Art</div><div class="option-desc">Enclosed geometric coloring shapes</div></div>
+          <div class="chevron">›</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-profile">
+      <h1 class="page-title">Profile &amp; Subscription</h1>
+      <div class="panel-box" style="margin-top:12px;">
+        <div style="font-weight:700;font-size:15px;">MexGrid Project Studio</div>
+        <div class="project-sub" style="margin:6px 0 10px;">Plan Status: <strong id="profilePlanText">Pro Active</strong></div>
+        <button class="sec-btn primary" onclick="togglePlan()">🔄 Switch Plan Status</button>
+      </div>
+    </section>
+
+    <nav class="bottom-nav-wrap">
+      <button class="nav-item active" id="nav-projects" onclick="switchNav('projects')"><span>🏠</span><span>Projects</span></button>
+      <button class="nav-item" id="nav-templates" onclick="switchNav('templates')"><span>🛠️</span><span>Templates</span></button>
+      <button class="nav-item" id="nav-profile" onclick="switchNav('profile')"><span>👤</span><span>Profile</span></button>
+    </nav>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "mexgrid_unified_projects_v3";
+    const GH_CONFIG_KEY = "mexgrid_gh_workflow_v1";
+
+    const initialProjects = [
+      {
+        id: "1",
+        name: "MyWebApp",
+        packageName: "com.mexgrid.mywebapp",
+        date: "28.11.2026",
+        ver: "1.0.0 (1)",
+        bg: "#0b74c9",
+        icon: "🎨",
+        border: "#3F51B5",
+        apkUrl: "",
+        buildStatus: "Draft"
+      }
+    ];
+
+    let projects = [];
+    try { projects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [...initialProjects]; }
+    catch { projects = [...initialProjects]; }
+
+    let ghConfig = { owner: "gourab127", repo: "mexgrid-apk-builder", eventType: "build-webview-apk" };
+    try { ghConfig = { ...ghConfig, ...(JSON.parse(localStorage.getItem(GH_CONFIG_KEY)) || {}) }; }
+    catch {}
+
+    let isPro = true;
+
+    const state = {
+      appName: "MyWebApp",
+      packageName: "com.mexgrid.mywebapp",
+      versionName: "1.0.0",
+      versionCode: "1",
+      titleBarColor: "#3F51B5",
+      rotation: "Auto Rotate",
+      apkUrl: "",
+      buildStatus: "Draft",
+      sourceType: "html",
+      htmlCode: "<!DOCTYPE html>\n<html>\n<body style='font-family:sans-serif;padding:24px;'>\n  <h2>MexGrid WebView App</h2>\n</body>\n</html>",
+      linkUrl: "https://gourab127.github.io/MexGrid-App-Studio/",
+      fileName: "",
+      level: 1,
+      colors: { 1: "#0b74c9", 2: "#2563eb", 3: "#7c3aed", 4: "#059669", 5: "#eab308", 6: "#e11d48", 7: "#0891b2", 8: "#4f46e5", 9: "#111827" },
+      logoType: "preset",
+      logoIndex: 0,
+      customLogoDataUrl: null,
+      logoPage: 0
+    };
+
+    const palette = ["#0b74c9", "#2563eb", "#7c3aed", "#059669", "#eab308", "#e11d48", "#0891b2", "#4f46e5", "#111827"];
+    const twentyLogos = [
+      { bg: "#0b74c9", sym: "🎨" }, { bg: "#7c3aed", sym: "✺" }, { bg: "#059669", sym: "🌿" }, { bg: "#e11d48", sym: "🌸" }, { bg: "#eab308", sym: "⭐" },
+      { bg: "#2563eb", sym: "⚡" }, { bg: "#4f46e5", sym: "✦" }, { bg: "#0891b2", sym: "💎" }, { bg: "#dc2626", sym: "🔥" }, { bg: "#16a34a", sym: "🧩" },
+      { bg: "#9333ea", sym: "👑" }, { bg: "#ea580c", sym: "☀️" }, { bg: "#0284c7", sym: "🌊" }, { bg: "#db2777", sym: "🦋" }, { bg: "#65a30d", sym: "🍀" },
+      { bg: "#1d4ed8", sym: "🛡️" }, { bg: "#b45309", sym: "🏺" }, { bg: "#0f766e", sym: "🌀" }, { bg: "#be123c", sym: "❤️" }, { bg: "#111827", sym: "M" }
+    ];
+
+    document.getElementById("inputHtmlCode").value = state.htmlCode;
+    document.getElementById("ghOwner").value = ghConfig.owner;
+    document.getElementById("ghRepo").value = ghConfig.repo;
+    document.getElementById("ghEventType").value = ghConfig.eventType;
+
+    function sanitizePackageName(rawName) {
+      const slug = String(rawName || "mywebapp").toLowerCase().replace(/[^a-z0-9]/g, "");
+      return "com.mexgrid." + (slug || "mywebapp");
+    }
+
+    function onFirstPageNameChange(val) {
+      state.appName = val;
+      const pkgInput = document.getElementById("firstPagePackageName");
+      if (!pkgInput.dataset.manualEdit) {
+        state.packageName = sanitizePackageName(val);
+        pkgInput.value = state.packageName;
+      }
+    }
+
+    document.getElementById("firstPagePackageName").addEventListener("input", function () {
+      this.dataset.manualEdit = "1";
+      state.packageName = this.value.trim();
+    });
+
+    function createProjectFromFirstPage() {
+      const nameVal = document.getElementById("firstPageAppName").value.trim();
+      if (!nameVal) { alert("Please enter an application name."); return; }
+      state.appName = nameVal;
+      const pkgVal = document.getElementById("firstPagePackageName").value.trim();
+      state.packageName = pkgVal || sanitizePackageName(nameVal);
+      document.getElementById("activeDraftSummary").textContent = `${state.appName} (${state.packageName})`;
+      showScreen("screen-create");
+    }
+
+    function saveProjects() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(projects)); } catch {}
+    }
+
+    function saveWorkflowSettings() {
+      ghConfig = {
+        owner: document.getElementById("ghOwner").value.trim() || "gourab127",
+        repo: document.getElementById("ghRepo").value.trim() || "mexgrid-apk-builder",
+        eventType: document.getElementById("ghEventType").value.trim() || "build-webview-apk"
+      };
+      try { localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig)); } catch {}
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function isValidHttpUrl(u) {
+      return /^https?:\/\/.+/i.test(String(u || "").trim());
+    }
+
+    function renderProjects() {
+      const box = document.getElementById("projectList");
+      box.innerHTML = "";
+      projects.forEach((p) => {
+        const ready = Boolean(p.apkUrl && isValidHttpUrl(p.apkUrl));
+        const statusLabel = ready ? "Ready to Install APK" : (p.buildStatus || "Draft");
+        const el = document.createElement("div");
+        el.className = "project-card";
+        el.style.borderLeftColor = p.border || "#3F51B5";
+        const iconHtml = p.iconImg
+          ? `<img src="${p.iconImg}" style="width:100%;height:100%;object-fit:cover;" />`
+          : esc(p.icon || "🎨");
+        el.innerHTML = `
+          <div class="project-icon" style="background:${p.bg || "#0b74c9"}">${iconHtml}</div>
+          <div class="project-meta" onclick="openProjectInInstall('${p.id}')">
+            <div class="project-title">${esc(p.name)}</div>
+            <div class="project-sub">${esc(p.packageName || "com.mexgrid.mywebapp")}<br/>${esc(p.date)} • ${esc(p.ver)}</div>
+            <span class="status-badge ${ready ? "ready" : ""}">${esc(statusLabel)}</span>
+          </div>
+          <div class="card-actions">
+            <button class="install-chip-btn ${ready ? "ready" : ""}" onclick="quickInstallFromCard('${p.id}')">${ready ? "Install APK" : "Build"}</button>
+            <button class="delete-box" onclick="removeProject('${p.id}')" title="Delete">🗑</button>
+          </div>
+        `;
+        box.appendChild(el);
+      });
+    }
+
+    function quickInstallFromCard(id) {
+      const found = projects.find((x) => x.id === id);
+      if (!found) return;
+      if (found.apkUrl && isValidHttpUrl(found.apkUrl)) {
+        window.open(found.apkUrl, "_blank", "noopener,noreferrer");
+      } else {
+        openProjectInInstall(id);
+      }
+    }
+
+    function openProjectInInstall(id) {
+      const found = projects.find((x) => x.id === id);
+      if (found) {
+        state.appName = found.name;
+        state.packageName = found.packageName || sanitizePackageName(found.name);
+        state.apkUrl = found.apkUrl || "";
+        state.buildStatus = isValidHttpUrl(state.apkUrl) ? "Ready to Install APK" : (found.buildStatus || "Draft");
+      }
+      syncInstallScreen();
+      showScreen("screen-install");
+    }
+
+    function removeProject(id) {
+      projects = projects.filter((x) => x.id !== id);
+      saveProjects();
+      renderProjects();
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      if (id === "screen-install") syncInstallScreen();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchNav(tab) {
+      document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
+      document.getElementById("nav-" + tab).classList.add("active");
+      showScreen("screen-" + tab);
+    }
+
+    function togglePlan() {
+      isPro = !isPro;
+      document.getElementById("planBadge").textContent = isPro ? "Pro Active" : "Free Trial";
+      document.getElementById("profilePlanText").textContent = isPro ? "Pro Active" : "Free Trial";
+    }
+
+    function selectSource(type) {
+      state.sourceType = type;
+      ["html", "link", "file"].forEach((t) => {
+        document.getElementById("src-btn-" + t).classList.toggle("selected", t === type);
+        document.getElementById("panel-" + t).style.display = t === type ? "block" : "none";
+      });
+    }
+
+    function onFileChosen(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      state.fileName = f.name;
+      document.getElementById("chosenFileText").textContent = "Selected file: " + f.name;
+      if (/\.(html|htm)$/i.test(f.name)) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.htmlCode = reader.result;
+          document.getElementById("inputHtmlCode").value = reader.result;
+        };
+        reader.readAsText(f);
+      }
+    }
+
+    function startBuildLevels() {
+      state.htmlCode = document.getElementById("inputHtmlCode").value;
+      state.linkUrl = document.getElementById("inputLinkUrl").value.trim();
+      state.level = 1;
+      renderLevel();
+      showScreen("screen-levels");
+    }
+
+    function pickLevelColor(lvl, hex) {
+      state.colors[lvl] = hex;
+      if (lvl === 4) syncTitleBarColor(hex);
+      renderLevel();
+    }
+
+    function selectPresetLogo(idx) {
+      state.logoType = "preset";
+      state.logoIndex = idx;
+      state.customLogoDataUrl = null;
+      const lg = twentyLogos[idx];
+      const topLogo = document.getElementById("topBrandLogo");
+      topLogo.style.background = lg.bg;
+      topLogo.innerHTML = esc(lg.sym);
+      renderLevel();
+      syncInstallScreen();
+    }
+
+    function uploadCustomLogo(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.logoType = "custom";
+        state.customLogoDataUrl = reader.result;
+        document.getElementById("topBrandLogo").innerHTML = `<img src="${reader.result}" alt="Logo" />`;
+        syncInstallScreen();
+      };
+      reader.readAsDataURL(f);
+    }
+
+    function changeLogoPage(delta) {
+      const totalPages = Math.ceil(twentyLogos.length / 10);
+      state.logoPage = (state.logoPage + delta + totalPages) % totalPages;
+      renderLevel();
+    }
+
+    function renderColorSelectorHtml(lvl, label) {
+      const activeCol = state.colors[lvl] || "#0b74c9";
+      return `
+        <div style="margin-top:10px;">
+          <div style="font-size:13px;font-weight:700;">${esc(label)}: <span style="color:${esc(activeCol)};">${esc(activeCol)}</span></div>
+          <div class="color-choices">
+            ${palette.map((c) => `
+              <button type="button" class="color-chip ${activeCol === c ? "active" : ""}" style="background:${c};" onclick="pickLevelColor(${lvl}, '${c}')"></button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLevel() {
+      const lvl = state.level;
+      const pct = lvl * 10;
+      const activeCol = state.colors[lvl] || "#0b74c9";
+      document.getElementById("levelTitleLabel").textContent = `Level ${lvl} / 10`;
+      document.getElementById("levelTitleLabel").style.color = activeCol;
+      document.getElementById("levelPercentLabel").textContent = `${pct}%`;
+      document.getElementById("levelProgressFill").style.width = `${pct}%`;
+      document.getElementById("levelProgressFill").style.background = activeCol;
+      document.getElementById("nextLevelBtn").style.background = activeCol;
+      document.getElementById("nextLevelBtn").textContent = lvl === 10 ? "Go to Build & Install ›" : "Next ›";
+
+      const box = document.getElementById("levelBodyCard");
+      if (lvl === 3) {
+        box.innerHTML = `
+          <div style="font-weight:800;font-size:16px;">Level 3: Logo Selection (20 Presets or Upload)</div>
+          <input type="file" class="input" accept="image/*" onchange="uploadCustomLogo(event)" />
+          <div class="logo-pager">
+            <button type="button" class="small-btn" onclick="changeLogoPage(-1)">‹ Prev Logos</button>
+            <span>Logo Set ${state.logoPage + 1} / 2 (Total 20)</span>
+            <button type="button" class="small-btn" onclick="changeLogoPage(1)">Next Logos ›</button>
+          </div>
+          <div class="logo-grid-20">
+            ${twentyLogos.slice(state.logoPage * 10, state.logoPage * 10 + 10).map((lg, i) => {
+              const realIdx = state.logoPage * 10 + i;
+              const isSel = state.logoType === "preset" && state.logoIndex === realIdx;
+              return `<button type="button" class="logo-item ${isSel ? "active" : ""}" style="background:${lg.bg};" onclick="selectPresetLogo(${realIdx})">${lg.sym}</button>`;
+            }).join("")}
+          </div>
+          ${renderColorSelectorHtml(3, "Logo Frame Color")}
+        `;
+      } else if (lvl === 10) {
+        box.innerHTML = `
+          <div style="font-weight:800;font-size:16px;">Level 10: Ready for Build &amp; Install</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:6px;">
+            Project: <strong>${esc(state.appName)}</strong> (${esc(state.packageName)}). Tap Next to open GitHub APK Workflow &amp; Install controls.
+          </div>
+          ${renderColorSelectorHtml(9, "Level 10 Theme Color")}
+        `;
+      } else {
+        box.innerHTML = `
+          <div style="font-weight:800;font-size:16px;">Level ${lvl}: Color Selection</div>
+          ${renderColorSelectorHtml(lvl, `Level ${lvl} Color`)}
+        `;
+      }
+    }
+
+    function prevLevel() {
+      if (state.level > 1) { state.level -= 1; renderLevel(); }
+      else showScreen("screen-create");
+    }
+
+    function nextLevel() {
+      if (state.level < 10) {
+        state.level += 1;
+        renderLevel();
+        document.getElementById("levelEngineStatus").innerHTML =
+          `✅ <strong>Level ${state.level} Active:</strong> Previous level settings saved.`;
+      } else {
+        saveCurrentToProjectList();
+        showScreen("screen-install");
+      }
+    }
+
+    function syncTitleBarColor(val) {
+      if (!val) return;
+      state.titleBarColor = val;
+      document.getElementById("instTitleBarHex").value = val;
+      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        document.getElementById("instTitleBarPicker").value = val;
+        document.getElementById("mainHeader").style.borderBottomColor = val;
+      }
+    }
+
+    function refreshInstallStatusUI() {
+      const apkUrl = document.getElementById("instApkDownloadUrl").value.trim();
+      const ready = isValidHttpUrl(apkUrl);
+      state.apkUrl = apkUrl;
+      state.buildStatus = ready ? "Ready to Install APK" : (state.buildStatus === "Building on GitHub" ? "Building on GitHub" : "Draft");
+
+      const box = document.getElementById("installStatusBox");
+      const btn = document.getElementById("installApkBtn");
+      const btnLabel = document.getElementById("installApkBtnLabel");
+
+      if (ready) {
+        box.classList.add("ready");
+        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Ready to Install APK</span><br/>APK URL: <code>${esc(apkUrl)}</code>`;
+        btn.classList.add("install-ready");
+        btnLabel.textContent = "Install APK Now";
+      } else {
+        box.classList.remove("ready");
+        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">${esc(state.buildStatus)}</span> — Paste an APK Download URL or trigger GitHub build.`;
+        btn.classList.remove("install-ready");
+        btnLabel.textContent = "Install APK (Set APK URL First)";
+      }
+    }
+
+    function onApkUrlChange(val) {
+      state.apkUrl = val.trim();
+      refreshInstallStatusUI();
+      saveCurrentToProjectList();
+    }
+
+    function syncInstallScreen() {
+      document.getElementById("instAppName").value = state.appName;
+      document.getElementById("instPkgName").value = state.packageName;
+      document.getElementById("instVersionName").value = state.versionName;
+      document.getElementById("instVersionCode").value = state.versionCode;
+      document.getElementById("instTitleBarHex").value = state.titleBarColor;
+      document.getElementById("instTitleBarPicker").value = /^#[0-9A-Fa-f]{6}$/.test(state.titleBarColor) ? state.titleBarColor : "#3F51B5";
+      document.getElementById("instRotationMethod").value = state.rotation;
+      document.getElementById("instApkDownloadUrl").value = state.apkUrl;
+
+      const box = document.getElementById("finalAppIconBox");
+      if (state.logoType === "custom" && state.customLogoDataUrl) {
+        box.innerHTML = `<img src="${state.customLogoDataUrl}" alt="Icon" />`;
+      } else {
+        const lg = twentyLogos[state.logoIndex];
+        box.style.background = lg.bg;
+        box.textContent = lg.sym;
+      }
+
+      refreshInstallStatusUI();
+    }
+
+    function getUnifiedPayload() {
+      return {
+        studio: "MexGrid Project Studio",
+        sourceType: state.sourceType,
+        linkUrl: state.linkUrl,
+        fileName: state.fileName,
+        levelColors: state.colors,
+        github: { ...ghConfig },
+        app: {
+          name: document.getElementById("instAppName").value.trim() || "MyWebApp",
+          packageName: document.getElementById("instPkgName").value.trim() || "com.mexgrid.mywebapp",
+          versionName: document.getElementById("instVersionName").value.trim() || "1.0.0",
+          versionCode: document.getElementById("instVersionCode").value.trim() || "1",
+          titleBarColor: document.getElementById("instTitleBarHex").value.trim() || "#3F51B5",
+          rotation: document.getElementById("instRotationMethod").value,
+          apkUrl: document.getElementById("instApkDownloadUrl").value.trim()
+        },
+        webviewOptions: {
+          fullscreenMode: document.getElementById("optFullscreen").checked,
+          hideTitleBar: document.getElementById("optHideTitle").checked,
+          allowLongPress: document.getElementById("optLongPress").checked,
+          showLoadingUi: document.getElementById("optLoadingUi").checked,
+          allowZoom: document.getElementById("optAllowZoom").checked,
+          pcMode: document.getElementById("optPcMode").checked,
+          allowMediaAutoplay: document.getElementById("optAutoplay").checked,
+          allowSwipingToRefresh: document.getElementById("optSwipeRefresh").checked,
+          allowUsingCamera: document.getElementById("optCamera").checked,
+          allowUsingMicrophone: document.getElementById("optMicrophone").checked
+        }
+      };
+    }
+
+    function saveCurrentToProjectList() {
+      const payload = getUnifiedPayload();
+      const d = new Date();
+      const dateStr = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+      const lg = twentyLogos[state.logoIndex];
+      const ready = isValidHttpUrl(payload.app.apkUrl);
+      const status = ready ? "Ready to Install APK" : state.buildStatus;
+      const existingIdx = projects.findIndex((p) => p.packageName === payload.app.packageName);
+
+      const item = {
+        id: existingIdx >= 0 ? projects[existingIdx].id : "p_" + Date.now(),
+        name: payload.app.name,
+        packageName: payload.app.packageName,
+        date: dateStr,
+        ver: `${payload.app.versionName} (${payload.app.versionCode})`,
+        bg: state.logoType === "preset" ? lg.bg : payload.app.titleBarColor,
+        icon: state.logoType === "preset" ? lg.sym : "📦",
+        border: payload.app.titleBarColor,
+        iconImg: state.logoType === "custom" ? state.customLogoDataUrl : null,
+        apkUrl: payload.app.apkUrl,
+        buildStatus: status
+      };
+
+      if (existingIdx >= 0) projects.splice(existingIdx, 1);
+      projects.unshift(item);
+      saveProjects();
+      renderProjects();
+    }
+
+    async function triggerGitHubWorkflow() {
+      saveWorkflowSettings();
+      const payload = getUnifiedPayload();
+      const token = document.getElementById("ghToken").value.trim();
+      const logBox = document.getElementById("workflowLogBox");
+      const dispatchBody = {
+        event_type: ghConfig.eventType,
+        client_payload: {
+          appName: payload.app.name,
+          packageName: payload.app.packageName,
+          versionName: payload.app.versionName,
+          versionCode: payload.app.versionCode,
+          titleBarColor: payload.app.titleBarColor,
+          rotation: payload.app.rotation,
+          sourceType: payload.sourceType,
+          linkUrl: payload.linkUrl,
+          htmlCode: payload.sourceType === "html" ? state.htmlCode : "",
+          webviewOptions: payload.webviewOptions
+        }
+      };
+
+      state.buildStatus = "Building on GitHub";
+      saveCurrentToProjectList();
+      refreshInstallStatusUI();
+
+      if (!token) {
+        logBox.innerHTML = `
+          <strong>Dispatch Prepared (No Token):</strong> Target <code>${esc(ghConfig.owner)}/${esc(ghConfig.repo)}</code> (<code>${esc(ghConfig.eventType)}</code>).<br/>
+          Enter a GitHub token above to dispatch via API, or use <strong>Copy Dispatch CLI</strong> and paste the resulting Release APK URL into <strong>APK Download URL</strong>.
+        `;
+        return;
+      }
+
+      logBox.innerHTML = `⏳ Dispatching to <code>${esc(ghConfig.owner)}/${esc(ghConfig.repo)}</code>...`;
+      try {
+        const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/dispatches`, {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(dispatchBody)
+        });
+
+        if (res.status === 204 || res.ok) {
+          logBox.innerHTML = `
+            ✅ <strong>GitHub Workflow Triggered:</strong> Build started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>). Once the GitHub Action finishes, paste the Release APK URL above to mark <strong>Ready to Install APK</strong>.
+          `;
+        } else {
+          const errText = await res.text();
+          logBox.innerHTML = `⚠️ <strong>GitHub API Response (${res.status}):</strong> ${esc(errText || "Check token permissions (repo / workflow).")}`;
+        }
+      } catch (err) {
+        logBox.innerHTML = `⚠️ <strong>Network / CORS Error:</strong> ${esc(err.message)}. Use <strong>Copy Dispatch CLI</strong> to trigger from terminal or CI.`;
+      }
+    }
+
+    function copyDispatchCurl() {
+      saveWorkflowSettings();
+      const payload = getUnifiedPayload();
+      const cmd = `curl -X POST -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/dispatches -d '${JSON.stringify({ event_type: ghConfig.eventType, client_payload: { appName: payload.app.name, packageName: payload.app.packageName, versionName: payload.app.versionName, versionCode: payload.app.versionCode } })}'`;
+      navigator.clipboard?.writeText(cmd);
+      document.getElementById("workflowLogBox").innerHTML = `📋 <strong>Dispatch CLI Copied:</strong> <code>${esc(cmd)}</code>`;
+    }
+
+    function installOrDownloadApk() {
+      if (!isPro) {
+        document.getElementById("installStatusBox").innerHTML =
+          "⚠️ <strong>Subscription Inactive:</strong> Switch to Pro Active in Profile to install.";
+        return;
+      }
+      const payload = getUnifiedPayload();
+      const apkUrl = payload.app.apkUrl;
+
+      if (!isValidHttpUrl(apkUrl)) {
+        document.getElementById("installStatusBox").innerHTML =
+          "⚠️ <strong>APK Download URL Missing:</strong> Enter a valid <code>https://...apk</code> URL (or trigger GitHub build &amp; paste the Release APK URL) first.";
+        return;
+      }
+
+      state.appName = payload.app.name;
+      state.packageName = payload.app.packageName;
+      state.versionName = payload.app.versionName;
+      state.versionCode = payload.app.versionCode;
+      state.titleBarColor = payload.app.titleBarColor;
+      state.rotation = payload.app.rotation;
+      state.apkUrl = apkUrl;
+      state.buildStatus = "Ready to Install APK";
+
+      saveCurrentToProjectList();
+      refreshInstallStatusUI();
+      window.open(apkUrl, "_blank", "noopener,noreferrer");
+    }
+
+    function downloadUnifiedJson() {
+      const blob = new Blob([JSON.stringify(getUnifiedPayload(), null, 2)], { type: "application/json" });
+      triggerDownload(blob, "mexgrid-unified-config.json");
+    }
+
+    function downloadUnifiedHtml() {
+      const payload = getUnifiedPayload();
+      const body = state.htmlCode && state.htmlCode.trim()
+        ? state.htmlCode
+        : `<div style="padding:24px;font-family:sans-serif;"><h2>${esc(payload.app.name)}</h2><p>${esc(state.linkUrl)}</p></div>`;
+      const htmlDoc = `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0${payload.webviewOptions.allowZoom ? "" : ", maximum-scale=1.0, user-scalable=no"}" />\n  <title>${esc(payload.app.name)} (${esc(payload.app.versionName)})</title>\n  <style>\n    body { margin:0; font-family:sans-serif; ${payload.webviewOptions.allowLongPress ? "" : "user-select:none;"} }\n    .top-bar { background:${esc(payload.app.titleBarColor)}; color:#fff; padding:12px 16px; font-weight:700; display:${payload.webviewOptions.hideTitleBar ? "none" : "block"}; }\n  </style>\n</head>\n<body>\n  <div class="top-bar">${esc(payload.app.name)} • v${esc(payload.app.versionName)}</div>\n  ${body}\n</body>\n</html>`;
+      const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+      triggerDownload(blob, "mexgrid-unified-app.html");
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Coloring Engine
+    const canvas = document.getElementById("coloringCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    let tool = "fill", color = "#0b74c9", drawing = false, undoStack = [];
+
+    function initPalette() {
+      const box = document.getElementById("paletteBox");
+      box.innerHTML = "";
+      palette.forEach((c, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "swatch" + (idx === 0 ? " active" : "");
+        b.style.background = c;
+        b.onclick = () => {
+          color = c;
+          if (tool === "eraser") setTool("fill");
+          document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
+          b.classList.add("active");
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function setTool(t) {
+      tool = t;
+      ["fill", "brush", "eraser"].forEach((k) => document.getElementById("tool-" + k).classList.toggle("active", k === t));
+    }
+
+    function pushUndo() {
+      if (undoStack.length >= 20) undoStack.shift();
+      undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    }
+
+    function undoCanvas() {
+      if (undoStack.length > 0) ctx.putImageData(undoStack.pop(), 0, 0);
+    }
+
+    function drawColoringTemplate(type) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 4;
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      if (type === "mandala") {
+        [165, 120, 75, 35].forEach((r) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); });
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI * 2) / 12;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 165, cy + Math.sin(a) * 165); ctx.stroke();
+        }
+      } else {
+        ctx.beginPath();
+        for (let i = 0; i < 20; i++) {
+          const r = i % 2 === 0 ? 160 : 72;
+          const a = (i * Math.PI) / 10 - Math.PI / 2;
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath(); ctx.stroke();
+      }
+      undoStack = []; pushUndo();
+    }
+
+    function floodFill(sx, sy, hex, tol = 35) {
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = img.data, w = canvas.width, h = canvas.height;
+      const idx0 = (sy * w + sx) * 4;
+      const [tR, tG, tB] = [d[idx0], d[idx0 + 1], d[idx0 + 2]];
+      const n = parseInt(hex.replace("#", ""), 16);
+      const [fR, fG, fB] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      if (Math.abs(tR - fR) <= 2 && Math.abs(tG - fG) <= 2 && Math.abs(tB - fB) <= 2) return;
+      const vis = new Uint8Array(w * h), st = [[sx, sy]];
+      const match = (i) => Math.abs(d[i] - tR) <= tol && Math.abs(d[i + 1] - tG) <= tol && Math.abs(d[i + 2] - tB) <= tol;
+      const setPx = (i) => { d[i] = fR; d[i + 1] = fG; d[i + 2] = fB; d[i + 3] = 255; };
+      while (st.length) {
+        let [x, y] = st.pop(), i = (y * w + x) * 4;
+        while (x >= 0 && !vis[y * w + x] && match(i)) { x--; i -= 4; }
+        x++; i += 4;
+        let up = false, dn = false;
+        while (x < w && !vis[y * w + x] && match(i)) {
+          vis[y * w + x] = 1; setPx(i);
+          if (y > 0) { const m = !vis[(y - 1) * w + x] && match(((y - 1) * w + x) * 4); if (!up && m) { st.push([x, y - 1]); up = true; } else if (up && !m) up = false; }
+          if (y < h - 1) { const m = !vis[(y + 1) * w + x] && match(((y + 1) * w + x) * 4); if (!dn && m) { st.push([x, y + 1]); dn = true; } else if (dn && !m) dn = false; }
+          x++; i += 4;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function getPt(e) {
+      const r = canvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: Math.floor(((cx - r.left) / r.width) * canvas.width), y: Math.floor(((cy - r.top) / r.height) * canvas.height) };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const pt = getPt(e); pushUndo();
+      if (tool === "fill") floodFill(pt.x, pt.y, color);
+      else { drawing = true; ctx.beginPath(); ctx.lineCap = "round"; ctx.lineWidth = 8; ctx.strokeStyle = tool === "eraser" ? "#ffffff" : color; ctx.moveTo(pt.x, pt.y); }
+    });
+    canvas.addEventListener("pointermove", (e) => { if (!drawing) return; const pt = getPt(e); ctx.lineTo(pt.x, pt.y); ctx.stroke(); });
+    window.addEventListener("pointerup", () => { if (drawing) { drawing = false; ctx.closePath(); } });
+
+    function openColoringStudio(title, tpl = "mandala") {
+      document.getElementById("coloringTitle").textContent = title;
+      showScreen("screen-coloring");
+      setTimeout(() => drawColoringTemplate(tpl), 30);
+    }
+
+    function saveColoringToList() {
+      state.appName = document.getElementById("coloringTitle").textContent || "Coloring Project";
+      state.packageName = sanitizePackageName(state.appName);
+      saveCurrentToProjectList();
+      switchNav("projects");
+    }
+
+    renderProjects();
+    initPalette();
+    drawColoringTemplate("mandala");
+  </script>
+</body>
+</html>
