@@ -352,7 +352,7 @@
       </div>
     </section>
 
-    <!-- BUILD & INSTALL SCREEN (USER-FACING: CLEAN INSTALL + WORKFLOW TRIGGER WITHOUT EXPOSING TOKEN INPUT) -->
+    <!-- BUILD & INSTALL SCREEN -->
     <section class="screen" id="screen-install">
       <div class="screen-top-row">
         <h1 class="page-title" style="font-size:20px;">Build &amp; Install</h1>
@@ -362,7 +362,6 @@
         Configure app identity, WebView toggles, and build/install your APK.
       </p>
 
-      <!-- Install Status Banner -->
       <div class="panel-box">
         <div class="field-label">Install Status</div>
         <div class="engine-log" id="installStatusBox" style="margin-top:0;">
@@ -389,7 +388,6 @@
         </div>
       </div>
 
-      <!-- Application Icon -->
       <div class="panel-box">
         <div class="field-label">Application Icon</div>
         <div style="display:flex;align-items:center;gap:12px;">
@@ -401,7 +399,6 @@
         </div>
       </div>
 
-      <!-- App Identity & Version -->
       <div class="panel-box">
         <div class="field-group">
           <label class="field-label" for="instAppName">Application Name</label>
@@ -421,7 +418,6 @@
         </div>
       </div>
 
-      <!-- Title Bar Color & Screen Rotation Method -->
       <div class="panel-box">
         <div class="field-group">
           <label class="field-label" for="instTitleBarHex">Title Bar Background Color</label>
@@ -440,7 +436,6 @@
         </div>
       </div>
 
-      <!-- All 10 WebView Toggles -->
       <div class="panel-box">
         <div class="switch-row"><span>Fullscreen Mode</span><input type="checkbox" id="optFullscreen" /></div>
         <div class="switch-row"><span>Hide Title Bar</span><input type="checkbox" id="optHideTitle" /></div>
@@ -454,7 +449,6 @@
         <div class="switch-row"><span>Allow Using Microphone</span><input type="checkbox" id="optMicrophone" /></div>
       </div>
 
-      <!-- Export / Save Actions -->
       <div class="panel-box">
         <div class="action-row" style="margin-top:0;">
           <button type="button" class="sec-btn" onclick="saveCurrentToProjectList()">💾 Save Project</button>
@@ -526,7 +520,6 @@
         </div>
       </div>
 
-      <!-- Hidden PIN-Protected Secret Admin Panel -->
       <div class="panel-box" id="secretAdminPanel" style="display:none;border:2px solid var(--primary);">
         <div class="field-label">Secret Admin Panel (Protected)</div>
 
@@ -1198,10 +1191,23 @@
       URL.revokeObjectURL(url);
     }
 
-    // Firebase Auth + Realtime Database + Secret Admin Panel
+    // Firebase Auth + Realtime Database + Secret Admin Panel (Fixed for Web & Web APK)
+    function setAuthBusy(busy, msg = "") {
+      const statusEl = document.getElementById("firebaseAuthStatus");
+      const loginBtn = document.getElementById("googleSignInBtn");
+      if (loginBtn) {
+        loginBtn.disabled = Boolean(busy);
+        loginBtn.textContent = busy ? "⏳ Signing in..." : "🔐 Sign in with Google";
+      }
+      if (statusEl && msg) {
+        statusEl.textContent = msg;
+      }
+    }
+
     function initFirebaseSystem() {
       if (typeof firebase === "undefined") {
-        document.getElementById("firebaseAuthStatus").textContent = "Firebase SDK unavailable.";
+        const statusEl = document.getElementById("firebaseAuthStatus");
+        if (statusEl) statusEl.textContent = "Firebase SDK unavailable.";
         return;
       }
       if (!firebase.apps.length) {
@@ -1212,32 +1218,43 @@
       fbAuth = firebase.auth();
       fbDb = firebase.database();
 
-      fbDb.ref("adminConfig").on("value", (snap) => {
-        const cfg = snap.val();
-        if (cfg && typeof cfg === "object") {
-          if (cfg.defaultApkUrl && isValidHttpUrl(cfg.defaultApkUrl)) {
-            adminConfig.defaultApkUrl = cfg.defaultApkUrl;
-            state.apkUrl = cfg.defaultApkUrl;
-            if (projects.length > 0 && !projects[0].apkUrl) {
-              projects[0].apkUrl = cfg.defaultApkUrl;
-              saveProjects();
-              renderProjects();
-            }
-          }
-          if (cfg.owner) adminConfig.owner = cfg.owner;
-          if (cfg.repo) adminConfig.repo = cfg.repo;
-          if (cfg.eventType) adminConfig.eventType = cfg.eventType;
-          saveWorkflowSettings();
-          if (document.getElementById("screen-install").classList.contains("active")) {
-            syncInstallScreen();
-          }
+      fbAuth.getRedirectResult().catch((err) => {
+        if (err && err.code) {
+          console.warn("Redirect sign-in note:", err.code, err.message);
         }
       });
 
+      if (fbDb) {
+        fbDb.ref("adminConfig").on("value", (snap) => {
+          const cfg = snap.val();
+          if (cfg && typeof cfg === "object") {
+            if (cfg.defaultApkUrl && isValidHttpUrl(cfg.defaultApkUrl)) {
+              adminConfig.defaultApkUrl = cfg.defaultApkUrl;
+              state.apkUrl = cfg.defaultApkUrl;
+              if (projects.length > 0 && !projects[0].apkUrl) {
+                projects[0].apkUrl = cfg.defaultApkUrl;
+                saveProjects();
+                if (typeof renderProjects === "function") renderProjects();
+              }
+            }
+            if (cfg.owner) adminConfig.owner = cfg.owner;
+            if (cfg.repo) adminConfig.repo = cfg.repo;
+            if (cfg.eventType) adminConfig.eventType = cfg.eventType;
+            saveWorkflowSettings();
+            const instEl = document.getElementById("screen-install");
+            if (instEl && instEl.classList.contains("active") && typeof syncInstallScreen === "function") {
+              syncInstallScreen();
+            }
+          }
+        });
+      }
+
       fbAuth.onAuthStateChanged((user) => {
         currentUser = user;
+        setAuthBusy(false);
         updateAuthUI();
-        if (user) {
+
+        if (user && fbDb) {
           const userRef = fbDb.ref(`users/${user.uid}`);
           userRef.on("value", (snap) => {
             const data = snap.val();
@@ -1247,12 +1264,12 @@
                 email: user.email || "",
                 plan: "pro",
                 createdAt: Date.now()
-              });
+              }).catch((e) => console.warn("User record write:", e));
               isPro = true;
             } else {
               isPro = data.plan === "pro" || data.plan === "active";
             }
-            applyPlanBadge();
+            if (typeof applyPlanBadge === "function") applyPlanBadge();
           });
         } else {
           updateAuthUI();
@@ -1267,7 +1284,7 @@
       if (!statusEl) return;
 
       if (currentUser) {
-        statusEl.innerHTML = `Signed in as <strong>${esc(currentUser.email || currentUser.displayName)}</strong> (UID: <code>${esc(currentUser.uid)}</code>)`;
+        statusEl.innerHTML = `Signed in as <strong>${esc(currentUser.email || currentUser.displayName || "User")}</strong> (UID: <code>${esc(currentUser.uid)}</code>)`;
         if (loginBtn) loginBtn.style.display = "none";
         if (logoutBtn) logoutBtn.style.display = "inline-block";
       } else {
@@ -1278,22 +1295,36 @@
     }
 
     async function signInWithGoogle() {
-      if (!fbAuth) { alert("Firebase Auth not initialized."); return; }
+      if (!fbAuth) {
+        alert("Firebase Auth initialized হয়নি। পেজটি একবার রিলোড করে দেখুন।");
+        return;
+      }
+      setAuthBusy(true, "Opening Google Sign-In...");
       const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+
       try {
         await fbAuth.signInWithPopup(provider);
       } catch (err) {
-        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+        if (
+          err.code === "auth/popup-blocked" ||
+          err.code === "auth/operation-not-supported-in-this-environment" ||
+          err.code === "auth/web-storage-unsupported"
+        ) {
+          setAuthBusy(true, "Redirecting to Google Sign-In...");
           await fbAuth.signInWithRedirect(provider);
         } else {
-          alert("Google Sign-In error: " + err.message);
+          setAuthBusy(false, "Sign-in failed: " + (err.message || err.code));
+          alert("Google Sign-In সমস্যা: " + err.message);
         }
       }
     }
 
     async function signOutGoogle() {
       if (!fbAuth) return;
+      setAuthBusy(true, "Signing out...");
       await fbAuth.signOut();
+      setAuthBusy(false, "Signed out.");
     }
 
     function openSecretAdminPanel() {
