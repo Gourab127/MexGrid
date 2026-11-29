@@ -118,15 +118,53 @@
     .input:last-child, .textarea:last-child, .select:last-child { margin-bottom: 0; }
     .textarea { min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 
-    .preview-box {
-      margin-top: 12px; border: 1.5px solid var(--border); border-radius: 12px;
-      background: #fff; overflow: hidden; display: none;
+    /* FULL-SCREEN PREVIEW OVERLAY */
+    .preview-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #ffffff;
+      z-index: 120;
+      display: none;
+      flex-direction: column;
     }
-    .preview-header {
-      background: var(--surface-soft); padding: 8px 12px; font-size: 12px; font-weight: 700;
-      display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border);
+    .preview-overlay.active {
+      display: flex;
     }
-    .preview-frame { width: 100%; height: 240px; border: none; display: block; background: #fff; }
+    .preview-top-bar {
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .preview-title-wrap {
+      min-width: 0;
+    }
+    .preview-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .preview-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .preview-frame {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: #ffffff;
+    }
 
     .project-list, .option-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 
@@ -271,6 +309,18 @@
   </style>
 </head>
 <body>
+  <!-- FULL-SCREEN PREVIEW OVERLAY -->
+  <div class="preview-overlay" id="sourcePreviewOverlay">
+    <div class="preview-top-bar">
+      <div class="preview-title-wrap">
+        <div class="preview-title">Full-Screen Preview</div>
+        <div class="preview-sub" id="previewTargetLabel">Live View</div>
+      </div>
+      <button type="button" class="small-btn" onclick="toggleSourcePreview(false)">✕ Close</button>
+    </div>
+    <iframe class="preview-frame" id="sourcePreviewFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
+
   <!-- SIGN-IN FIRST GATE -->
   <div class="auth-gate-overlay" id="authGateOverlay">
     <div class="auth-gate-card">
@@ -327,7 +377,7 @@
       <div class="project-list" id="projectList"></div>
     </section>
 
-    <!-- SCREEN 2: SOURCE CHOICE (HTML / LINK / FILE) WITH PREVIEW -->
+    <!-- SCREEN 2: SOURCE CHOICE (HTML / LINK / FILE) WITH FULL-SCREEN PREVIEW -->
     <section class="screen" id="screen-create">
       <div class="screen-top-row">
         <h1 class="page-title">Select Source &amp; Create</h1>
@@ -335,7 +385,7 @@
       </div>
       <p class="page-subtitle">
         Project: <strong id="activeDraftSummary">MexGrid App Studio (com.mexgrid.appstudio)</strong><br/>
-        Choose HTML Code, Link / URL, or File, preview it, then continue through Levels 1–10.
+        Choose HTML Code, Link / URL, or File, preview full screen, then continue through Levels 1–10.
       </p>
 
       <div class="source-grid">
@@ -367,16 +417,8 @@
       </div>
 
       <div class="action-row">
-        <button type="button" class="sec-btn" onclick="toggleSourcePreview()">👁️ Preview</button>
+        <button type="button" class="sec-btn" onclick="toggleSourcePreview(true)">👁️ Preview Full Screen</button>
         <button type="button" class="sec-btn primary" style="flex:2;" onclick="startBuildLevels()">Save to List &amp; Next (Level 1) ›</button>
-      </div>
-
-      <div class="preview-box" id="sourcePreviewBox">
-        <div class="preview-header">
-          <span>Live Preview</span>
-          <button type="button" class="small-btn" onclick="toggleSourcePreview(false)">✕ Close</button>
-        </div>
-        <iframe class="preview-frame" id="sourcePreviewFrame" sandbox="allow-scripts allow-same-origin"></iframe>
       </div>
     </section>
 
@@ -697,7 +739,7 @@
       apkUrl: adminConfig.defaultApkUrl || DEFAULT_APK_URL,
       buildStatus: "Ready to Install APK",
       sourceType: "html",
-      htmlCode: "<!DOCTYPE html>\n<html>\n<body style='font-family:sans-serif;padding:24px;'>\n  <h2>MexGrid WebView App</h2>\n  <p>Live preview is working!</p>\n</body>\n</html>",
+      htmlCode: "<!DOCTYPE html>\n<html>\n<body style='font-family:sans-serif;padding:24px;'>\n  <h2>MexGrid WebView App</h2>\n  <p>Full-screen preview is working!</p>\n</body>\n</html>",
       linkUrl: "https://gourab127.github.io/MexGrid-App-Studio/",
       fileName: "",
       level: 1,
@@ -721,7 +763,6 @@
       document.getElementById("runtimeEnvSub").textContent = "Android WebView / APK Mode Enabled";
     }
 
-    // 5 taps on Logo opens Secret Admin Panel
     function registerSecretTap() {
       secretTapCount += 1;
       clearTimeout(secretTapTimer);
@@ -886,12 +927,13 @@
     }
 
     function toggleSourcePreview(forceState) {
-      const box = document.getElementById("sourcePreviewBox");
+      const overlay = document.getElementById("sourcePreviewOverlay");
       const frame = document.getElementById("sourcePreviewFrame");
-      const shouldShow = typeof forceState === "boolean" ? forceState : (box.style.display !== "block");
+      const label = document.getElementById("previewTargetLabel");
+      const shouldShow = typeof forceState === "boolean" ? forceState : !overlay.classList.contains("active");
 
       if (!shouldShow) {
-        box.style.display = "none";
+        overlay.classList.remove("active");
         return;
       }
 
@@ -903,15 +945,16 @@
           alert("Please enter a valid http/https URL to preview.");
           return;
         }
+        if (label) label.textContent = state.linkUrl;
         frame.removeAttribute("srcdoc");
         frame.src = state.linkUrl;
       } else {
+        if (label) label.textContent = `${state.appName} (${state.sourceType.toUpperCase()})`;
         frame.removeAttribute("src");
         frame.srcdoc = state.htmlCode || "<p style='padding:16px;font-family:sans-serif;'>No HTML content.</p>";
       }
 
-      box.style.display = "block";
-      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      overlay.classList.add("active");
     }
 
     function onFileChosen(e) {
