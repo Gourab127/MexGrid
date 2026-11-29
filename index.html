@@ -271,10 +271,10 @@
 
       <div class="panel-box">
         <label class="field-label" for="firstPageAppName">Application Name</label>
-        <input type="text" class="input" id="firstPageAppName" value="MyWebApp" oninput="onFirstPageNameChange(this.value)" placeholder="Enter application name" />
+        <input type="text" class="input" id="firstPageAppName" value="MexGrid App Studio" oninput="onFirstPageNameChange(this.value)" placeholder="Enter application name" />
 
         <label class="field-label" for="firstPagePackageName">Package Name</label>
-        <input type="text" class="input" id="firstPagePackageName" value="com.mexgrid.mywebapp" placeholder="com.mexgrid.appname" />
+        <input type="text" class="input" id="firstPagePackageName" value="com.mexgrid.appstudio" placeholder="com.mexgrid.appname" />
 
         <button class="primary-cta" onclick="createProjectFromFirstPage()">
           <span>+</span>
@@ -292,7 +292,7 @@
         <button class="icon-btn" onclick="showScreen('screen-projects')" title="Back">←</button>
       </div>
       <p class="page-subtitle">
-        Project: <strong id="activeDraftSummary">MyWebApp (com.mexgrid.mywebapp)</strong><br/>
+        Project: <strong id="activeDraftSummary">MexGrid App Studio (com.mexgrid.appstudio)</strong><br/>
         Choose HTML Code, Link / URL, or File, then continue through Levels 1–10.
       </p>
 
@@ -371,12 +371,12 @@
 
         <div class="field-group" style="margin-top:12px;">
           <label class="field-label" for="instApkDownloadUrl">APK Download URL (GitHub Release / Direct .apk)</label>
-          <input type="url" class="input" id="instApkDownloadUrl" placeholder="https://github.com/owner/repo/releases/download/v1.0.0/app-release.apk" oninput="onApkUrlChange(this.value)" />
+          <input type="url" class="input" id="instApkDownloadUrl" value="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.0.0-vc1-14/mexgrid-app-studio-v1.0.0-vc1.apk" placeholder="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/.../app.apk" oninput="onApkUrlChange(this.value)" />
         </div>
 
         <button type="button" class="primary-cta" id="installApkBtn" onclick="installOrDownloadApk()">
           <span>📲</span>
-          <span id="installApkBtnLabel">Install APK (Set APK URL First)</span>
+          <span id="installApkBtnLabel">Install APK Now</span>
         </button>
       </div>
 
@@ -385,7 +385,7 @@
         <div class="field-label">GitHub Workflow Trigger (APK Builder)</div>
         <div class="field-group">
           <label class="field-label" for="ghOwner">GitHub Owner / Username</label>
-          <input type="text" class="input" id="ghOwner" value="gourab127" oninput="saveWorkflowSettings()" />
+          <input type="text" class="input" id="ghOwner" value="Gourab127" oninput="saveWorkflowSettings()" />
         </div>
         <div class="field-group">
           <label class="field-label" for="ghRepo">GitHub Repository Name</label>
@@ -396,8 +396,12 @@
           <input type="text" class="input" id="ghEventType" value="build-webview-apk" oninput="saveWorkflowSettings()" />
         </div>
         <div class="field-group">
-          <label class="field-label" for="ghToken">GitHub Token (Optional in browser)</label>
-          <input type="password" class="input" id="ghToken" placeholder="github_pat_... (used only in memory for dispatch)" />
+          <label class="field-label" for="ghToken">GitHub Fine-Grained Token (mexgrid-apk-builder-token)</label>
+          <input type="password" class="input" id="ghToken" placeholder="Paste your github_pat_... token here" oninput="saveTokenIfEnabled()" />
+          <label class="switch-row" style="padding:6px 0 0;border-bottom:none;font-size:12.5px;font-weight:600;color:var(--muted);">
+            <span>Remember token on this device</span>
+            <input type="checkbox" id="ghRememberToken" onchange="saveTokenIfEnabled()" />
+          </label>
         </div>
 
         <div class="action-row">
@@ -426,11 +430,11 @@
       <div class="panel-box">
         <div class="field-group">
           <label class="field-label" for="instAppName">Application Name</label>
-          <input type="text" class="input" id="instAppName" value="MyWebApp" oninput="state.appName=this.value" />
+          <input type="text" class="input" id="instAppName" value="MexGrid App Studio" oninput="state.appName=this.value" />
         </div>
         <div class="field-group">
           <label class="field-label" for="instPkgName">Package Name</label>
-          <input type="text" class="input" id="instPkgName" value="com.mexgrid.mywebapp" oninput="state.packageName=this.value" />
+          <input type="text" class="input" id="instPkgName" value="com.mexgrid.appstudio" oninput="state.packageName=this.value" />
         </div>
         <div class="field-group">
           <label class="field-label" for="instVersionName">Version Name</label>
@@ -544,19 +548,21 @@
   <script>
     const STORAGE_KEY = "mexgrid_unified_projects_v3";
     const GH_CONFIG_KEY = "mexgrid_gh_workflow_v1";
+    const GH_TOKEN_KEY = "mexgrid_gh_pat_v1";
+    const DEFAULT_APK_URL = "https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.0.0-vc1-14/mexgrid-app-studio-v1.0.0-vc1.apk";
 
     const initialProjects = [
       {
         id: "1",
-        name: "MyWebApp",
-        packageName: "com.mexgrid.mywebapp",
-        date: "28.11.2026",
+        name: "MexGrid App Studio",
+        packageName: "com.mexgrid.appstudio",
+        date: "29.11.2026",
         ver: "1.0.0 (1)",
         bg: "#0b74c9",
         icon: "🎨",
         border: "#3F51B5",
-        apkUrl: "",
-        buildStatus: "Draft"
+        apkUrl: DEFAULT_APK_URL,
+        buildStatus: "Ready to Install APK"
       }
     ];
 
@@ -564,21 +570,21 @@
     try { projects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [...initialProjects]; }
     catch { projects = [...initialProjects]; }
 
-    let ghConfig = { owner: "gourab127", repo: "mexgrid-apk-builder", eventType: "build-webview-apk" };
+    let ghConfig = { owner: "Gourab127", repo: "mexgrid-apk-builder", eventType: "build-webview-apk" };
     try { ghConfig = { ...ghConfig, ...(JSON.parse(localStorage.getItem(GH_CONFIG_KEY)) || {}) }; }
     catch {}
 
     let isPro = true;
 
     const state = {
-      appName: "MyWebApp",
-      packageName: "com.mexgrid.mywebapp",
+      appName: "MexGrid App Studio",
+      packageName: "com.mexgrid.appstudio",
       versionName: "1.0.0",
       versionCode: "1",
       titleBarColor: "#3F51B5",
       rotation: "Auto Rotate",
-      apkUrl: "",
-      buildStatus: "Draft",
+      apkUrl: DEFAULT_APK_URL,
+      buildStatus: "Ready to Install APK",
       sourceType: "html",
       htmlCode: "<!DOCTYPE html>\n<html>\n<body style='font-family:sans-serif;padding:24px;'>\n  <h2>MexGrid WebView App</h2>\n</body>\n</html>",
       linkUrl: "https://gourab127.github.io/MexGrid-App-Studio/",
@@ -604,9 +610,26 @@
     document.getElementById("ghRepo").value = ghConfig.repo;
     document.getElementById("ghEventType").value = ghConfig.eventType;
 
+    try {
+      const savedToken = localStorage.getItem(GH_TOKEN_KEY);
+      if (savedToken) {
+        document.getElementById("ghToken").value = savedToken;
+        document.getElementById("ghRememberToken").checked = true;
+      }
+    } catch {}
+
+    function saveTokenIfEnabled() {
+      const tokenVal = document.getElementById("ghToken").value.trim();
+      const remember = document.getElementById("ghRememberToken").checked;
+      try {
+        if (remember && tokenVal) localStorage.setItem(GH_TOKEN_KEY, tokenVal);
+        else localStorage.removeItem(GH_TOKEN_KEY);
+      } catch {}
+    }
+
     function sanitizePackageName(rawName) {
-      const slug = String(rawName || "mywebapp").toLowerCase().replace(/[^a-z0-9]/g, "");
-      return "com.mexgrid." + (slug || "mywebapp");
+      const slug = String(rawName || "appstudio").toLowerCase().replace(/[^a-z0-9]/g, "");
+      return "com.mexgrid." + (slug || "appstudio");
     }
 
     function onFirstPageNameChange(val) {
@@ -639,7 +662,7 @@
 
     function saveWorkflowSettings() {
       ghConfig = {
-        owner: document.getElementById("ghOwner").value.trim() || "gourab127",
+        owner: document.getElementById("ghOwner").value.trim() || "Gourab127",
         repo: document.getElementById("ghRepo").value.trim() || "mexgrid-apk-builder",
         eventType: document.getElementById("ghEventType").value.trim() || "build-webview-apk"
       };
@@ -670,7 +693,7 @@
           <div class="project-icon" style="background:${p.bg || "#0b74c9"}">${iconHtml}</div>
           <div class="project-meta" onclick="openProjectInInstall('${p.id}')">
             <div class="project-title">${esc(p.name)}</div>
-            <div class="project-sub">${esc(p.packageName || "com.mexgrid.mywebapp")}<br/>${esc(p.date)} • ${esc(p.ver)}</div>
+            <div class="project-sub">${esc(p.packageName || "com.mexgrid.appstudio")}<br/>${esc(p.date)} • ${esc(p.ver)}</div>
             <span class="status-badge ${ready ? "ready" : ""}">${esc(statusLabel)}</span>
           </div>
           <div class="card-actions">
@@ -945,8 +968,8 @@
         levelColors: state.colors,
         github: { ...ghConfig },
         app: {
-          name: document.getElementById("instAppName").value.trim() || "MyWebApp",
-          packageName: document.getElementById("instPkgName").value.trim() || "com.mexgrid.mywebapp",
+          name: document.getElementById("instAppName").value.trim() || "MexGrid App Studio",
+          packageName: document.getElementById("instPkgName").value.trim() || "com.mexgrid.appstudio",
           versionName: document.getElementById("instVersionName").value.trim() || "1.0.0",
           versionCode: document.getElementById("instVersionCode").value.trim() || "1",
           titleBarColor: document.getElementById("instTitleBarHex").value.trim() || "#3F51B5",
@@ -999,6 +1022,7 @@
 
     async function triggerGitHubWorkflow() {
       saveWorkflowSettings();
+      saveTokenIfEnabled();
       const payload = getUnifiedPayload();
       const token = document.getElementById("ghToken").value.trim();
       const logBox = document.getElementById("workflowLogBox");
@@ -1025,7 +1049,7 @@
       if (!token) {
         logBox.innerHTML = `
           <strong>Dispatch Prepared (No Token):</strong> Target <code>${esc(ghConfig.owner)}/${esc(ghConfig.repo)}</code> (<code>${esc(ghConfig.eventType)}</code>).<br/>
-          Enter a GitHub token above to dispatch via API, or use <strong>Copy Dispatch CLI</strong> and paste the resulting Release APK URL into <strong>APK Download URL</strong>.
+          Paste your <code>github_pat_...</code> token above to trigger directly from browser, or use <strong>Copy Dispatch CLI</strong>.
         `;
         return;
       }
@@ -1044,11 +1068,11 @@
 
         if (res.status === 204 || res.ok) {
           logBox.innerHTML = `
-            ✅ <strong>GitHub Workflow Triggered:</strong> Build started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>). Once the GitHub Action finishes, paste the Release APK URL above to mark <strong>Ready to Install APK</strong>.
+            ✅ <strong>GitHub Workflow Triggered:</strong> Build started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>). Once the GitHub Action finishes, paste the new Release APK URL above if needed.
           `;
         } else {
           const errText = await res.text();
-          logBox.innerHTML = `⚠️ <strong>GitHub API Response (${res.status}):</strong> ${esc(errText || "Check token permissions (repo / workflow).")}`;
+          logBox.innerHTML = `⚠️ <strong>GitHub API Response (${res.status}):</strong> ${esc(errText || "Check token permissions (Contents: Read and write on mexgrid-apk-builder).")}`;
         }
       } catch (err) {
         logBox.innerHTML = `⚠️ <strong>Network / CORS Error:</strong> ${esc(err.message)}. Use <strong>Copy Dispatch CLI</strong> to trigger from terminal or CI.`;
@@ -1074,7 +1098,7 @@
 
       if (!isValidHttpUrl(apkUrl)) {
         document.getElementById("installStatusBox").innerHTML =
-          "⚠️ <strong>APK Download URL Missing:</strong> Enter a valid <code>https://...apk</code> URL (or trigger GitHub build &amp; paste the Release APK URL) first.";
+          "⚠️ <strong>APK Download URL Missing:</strong> Enter a valid <code>https://...apk</code> URL first.";
         return;
       }
 
