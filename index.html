@@ -63,6 +63,7 @@
     .brand-mark {
       width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: #fff;
       display: grid; place-items: center; font-weight: 800; font-size: 14px; flex-shrink: 0; overflow: hidden;
+      cursor: pointer; user-select: none;
     }
     .brand-mark img { width: 100%; height: 100%; object-fit: cover; }
     .brand-name { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -212,7 +213,7 @@
     .icon-preview-box {
       width: 68px; height: 68px; border-radius: 16px; background: #0ea5e9; color: #fff;
       display: grid; place-items: center; font-size: 28px; font-weight: 800; overflow: hidden;
-      border: 2px solid #e2e8f0; flex-shrink: 0;
+      border: 2px solid #e2e8f0; flex-shrink: 0; cursor: pointer; user-select: none;
     }
     .icon-preview-box img { width: 100%; height: 100%; object-fit: cover; }
 
@@ -258,7 +259,6 @@
     }
     .nav-item.active { color: var(--primary); background: #eff6ff; }
 
-    /* SIGN-IN FIRST GATE OVERLAY */
     .auth-gate-overlay {
       position: fixed; inset: 0; background: #e5eaf2; z-index: 90;
       display: flex; align-items: center; justify-content: center; padding: 18px;
@@ -274,7 +274,7 @@
   <!-- SIGN-IN FIRST GATE -->
   <div class="auth-gate-overlay" id="authGateOverlay">
     <div class="auth-gate-card">
-      <div class="brand-mark" style="width:52px;height:52px;margin:0 auto 12px;font-size:18px;border-radius:14px;">MG</div>
+      <div class="brand-mark" style="width:52px;height:52px;margin:0 auto 12px;font-size:18px;border-radius:14px;" onclick="registerSecretTap()">MG</div>
       <h2 style="margin:0 0 6px;font-size:20px;font-weight:800;">MexGrid Project Studio</h2>
       <p style="margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.45;">
         Sign in with Google first to sync your subscription plan and access your projects.
@@ -295,10 +295,10 @@
   <div class="app-shell">
     <header class="studio-header" id="mainHeader">
       <div class="brand-left">
-        <div class="brand-mark" id="topBrandLogo">MG</div>
+        <div class="brand-mark" id="topBrandLogo" onclick="registerSecretTap()">MG</div>
         <div style="min-width:0;">
           <div class="brand-name">MexGrid Project Studio</div>
-          <div class="brand-sub">GitHub APK Workflow &amp; Direct Install</div>
+          <div class="brand-sub" id="runtimeEnvSub">GitHub APK Workflow &amp; Direct Install</div>
         </div>
       </div>
       <div class="plan-pill" id="planBadge">Pro Active</div>
@@ -402,7 +402,7 @@
       </div>
     </section>
 
-    <!-- BUILD & INSTALL SCREEN (CLEAN UNIFIED FLOW WITHOUT EXTRA BOTTOM EXPORT BOX) -->
+    <!-- BUILD & INSTALL SCREEN -->
     <section class="screen" id="screen-install">
       <div class="screen-top-row">
         <h1 class="page-title" style="font-size:20px;">Build &amp; Install</h1>
@@ -427,7 +427,7 @@
       <div class="panel-box">
         <div class="field-label">Application Icon</div>
         <div style="display:flex;align-items:center;gap:12px;">
-          <div class="icon-preview-box" id="finalAppIconBox">MG</div>
+          <div class="icon-preview-box" id="finalAppIconBox" onclick="registerSecretTap()">MG</div>
           <div style="flex:1;">
             <input type="file" accept="image/*" onchange="uploadCustomLogo(event)" style="font-size:12px;width:100%;" />
             <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Uses Level 3 logo or uploaded icon</div>
@@ -485,7 +485,6 @@
         <div class="switch-row"><span>Allow Using Microphone</span><input type="checkbox" id="optMicrophone" /></div>
       </div>
 
-      <!-- ALL BUILD & INSTALL CONTROLS UNIFIED AT THE BOTTOM -->
       <div class="panel-box">
         <div class="action-row" style="margin-top:0;margin-bottom:10px;">
           <button type="button" class="sec-btn" onclick="saveCurrentToProjectList();alert('Project saved!');">💾 Save Project</button>
@@ -543,14 +542,20 @@
       </div>
     </section>
 
-    <!-- PROFILE + GOOGLE SIGN-IN + SUBSCRIPTION + SECRET ADMIN PANEL -->
+    <!-- PROFILE + GOOGLE SIGN-IN + SUBSCRIPTION + LOGO-TRIGGERED SECRET ADMIN PANEL -->
     <section class="screen" id="screen-profile">
       <h1 class="page-title">Profile &amp; Subscription</h1>
 
       <div class="panel-box" style="margin-top:12px;">
-        <div style="font-weight:700;font-size:15px;">MexGrid Project Studio</div>
-        <div class="project-sub" style="margin:6px 0 4px;">Plan Status: <strong id="profilePlanText">Pro Active</strong></div>
-        <div id="firebaseAuthStatus" class="project-sub" style="margin:0 0 10px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="icon-preview-box" id="profileLogoTrigger" style="width:54px;height:54px;font-size:20px;border-radius:14px;" onclick="registerSecretTap()">MG</div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:700;font-size:15px;">MexGrid Project Studio</div>
+            <div class="project-sub" style="margin:4px 0 0;">Plan Status: <strong id="profilePlanText">Pro Active</strong></div>
+          </div>
+        </div>
+
+        <div id="firebaseAuthStatus" class="project-sub" style="margin:10px 0;">
           Checking Firebase session...
         </div>
 
@@ -559,12 +564,9 @@
           <button type="button" class="sec-btn" id="googleSignOutBtn" style="display:none;" onclick="signOutGoogle()">Sign Out</button>
           <button type="button" class="sec-btn" onclick="togglePlan()">🔄 Toggle Local Plan</button>
         </div>
-
-        <div style="margin-top:12px;text-align:right;">
-          <button type="button" class="small-btn" onclick="openSecretAdminPanel()">🔒 Secret Admin</button>
-        </div>
       </div>
 
+      <!-- Hidden PIN-Protected Secret Admin Panel (Opened via 5 taps on Logo) -->
       <div class="panel-box" id="secretAdminPanel" style="display:none;border:2px solid var(--primary);">
         <div class="field-label">Secret Admin Panel (Protected)</div>
 
@@ -678,6 +680,12 @@
     let fbApp = null, fbAuth = null, fbDb = null;
     let currentUser = null;
     let offlineBypassed = false;
+    let secretTapCount = 0;
+    let secretTapTimer = null;
+
+    const isAndroidWebView = /wv|Android.*Version\/[\d.]+/i.test(navigator.userAgent) ||
+      (typeof window.Android !== "undefined") ||
+      (typeof window.Sketchware !== "undefined");
 
     const state = {
       appName: "MexGrid App Studio",
@@ -709,6 +717,21 @@
     ];
 
     document.getElementById("inputHtmlCode").value = state.htmlCode;
+    if (isAndroidWebView) {
+      document.getElementById("runtimeEnvSub").textContent = "Android WebView / APK Mode Enabled";
+    }
+
+    // 5 taps on Logo opens Secret Admin Panel
+    function registerSecretTap() {
+      secretTapCount += 1;
+      clearTimeout(secretTapTimer);
+      secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
+      if (secretTapCount >= 5) {
+        secretTapCount = 0;
+        switchNav("profile");
+        openSecretAdminPanel();
+      }
+    }
 
     function syncAuthGateVisibility() {
       const overlay = document.getElementById("authGateOverlay");
@@ -928,6 +951,8 @@
       const topLogo = document.getElementById("topBrandLogo");
       topLogo.style.background = lg.bg;
       topLogo.innerHTML = esc(lg.sym);
+      const profLogo = document.getElementById("profileLogoTrigger");
+      if (profLogo) { profLogo.style.background = lg.bg; profLogo.textContent = lg.sym; }
       renderLevel();
       syncInstallScreen();
     }
@@ -940,6 +965,8 @@
         state.logoType = "custom";
         state.customLogoDataUrl = reader.result;
         document.getElementById("topBrandLogo").innerHTML = `<img src="${reader.result}" alt="Logo" />`;
+        const profLogo = document.getElementById("profileLogoTrigger");
+        if (profLogo) profLogo.innerHTML = `<img src="${reader.result}" alt="Logo" />`;
         syncInstallScreen();
       };
       reader.readAsDataURL(f);
@@ -1056,7 +1083,7 @@
         btnLabel.textContent = "Install APK Now";
       } else {
         box.classList.remove("ready");
-        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">${esc(state.buildStatus)}</span> — Configure APK URL in Secret Admin or trigger build.`;
+        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">${esc(state.buildStatus)}</span> — Set APK URL in Secret Admin or trigger build.`;
         btn.classList.remove("install-ready");
         btnLabel.textContent = "Install APK (Set APK URL First)";
       }
@@ -1191,7 +1218,7 @@
 
       if (!token) {
         logBox.innerHTML = `
-          <strong>Admin Token Not Set Yet:</strong> Open <strong>Profile → 🔒 Secret Admin</strong> (PIN: <code>${esc(ADMIN_PIN)}</code>) to save your GitHub Fine-Grained Token.
+          <strong>Admin Token Not Set Yet:</strong> Tap the Logo 5 times to open <strong>Secret Admin</strong> (PIN: <code>${esc(ADMIN_PIN)}</code>) and save your GitHub Token.
         `;
         return;
       }
@@ -1371,6 +1398,12 @@
       setAuthBusy(true, "Opening Google Sign-In...");
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
+
+      if (isAndroidWebView) {
+        setAuthBusy(true, "Redirecting for Android WebView...");
+        await fbAuth.signInWithRedirect(provider);
+        return;
+      }
 
       try {
         await fbAuth.signInWithPopup(provider);
