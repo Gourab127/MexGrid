@@ -352,65 +352,40 @@
       </div>
     </section>
 
-    <!-- BUILD & INSTALL SCREEN: GITHUB WORKFLOW TRIGGER + APK DOWNLOAD URL + INSTALL STATUS -->
+    <!-- BUILD & INSTALL SCREEN (USER-FACING: CLEAN INSTALL + WORKFLOW TRIGGER WITHOUT EXPOSING TOKEN INPUT) -->
     <section class="screen" id="screen-install">
       <div class="screen-top-row">
         <h1 class="page-title" style="font-size:20px;">Build &amp; Install</h1>
         <button class="icon-btn" onclick="showScreen('screen-projects')" title="Projects">←</button>
       </div>
       <p class="page-subtitle">
-        Configure app identity, WebView toggles, and GitHub workflow trigger to build and install the APK.
+        Configure app identity, WebView toggles, and build/install your APK.
       </p>
 
       <!-- Install Status Banner -->
       <div class="panel-box">
         <div class="field-label">Install Status</div>
         <div class="engine-log" id="installStatusBox" style="margin-top:0;">
-          <strong>Status:</strong> <span id="installStatusText">Draft</span> — Set or trigger a GitHub APK build to reach <strong>Ready to Install APK</strong>.
+          <strong>Status:</strong> <span id="installStatusText">Ready to Install APK</span>
         </div>
 
         <div class="field-group" style="margin-top:12px;">
-          <label class="field-label" for="instApkDownloadUrl">APK Download URL (GitHub Release / Direct .apk)</label>
-          <input type="url" class="input" id="instApkDownloadUrl" value="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.0.0-vc1-14/mexgrid-app-studio-v1.0.0-vc1.apk" placeholder="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/.../app.apk" oninput="onApkUrlChange(this.value)" />
+          <label class="field-label" for="instApkDownloadUrl">APK Download URL</label>
+          <input type="url" class="input" id="instApkDownloadUrl" value="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.0.0-vc1-14/mexgrid-app-studio-v1.0.0-vc1.apk" oninput="onApkUrlChange(this.value)" />
         </div>
 
         <button type="button" class="primary-cta" id="installApkBtn" onclick="installOrDownloadApk()">
           <span>📲</span>
           <span id="installApkBtnLabel">Install APK Now</span>
         </button>
-      </div>
-
-      <!-- GitHub Workflow Trigger Card -->
-      <div class="panel-box">
-        <div class="field-label">GitHub Workflow Trigger (APK Builder)</div>
-        <div class="field-group">
-          <label class="field-label" for="ghOwner">GitHub Owner / Username</label>
-          <input type="text" class="input" id="ghOwner" value="Gourab127" oninput="saveWorkflowSettings()" />
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="ghRepo">GitHub Repository Name</label>
-          <input type="text" class="input" id="ghRepo" value="mexgrid-apk-builder" oninput="saveWorkflowSettings()" />
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="ghEventType">Workflow Dispatch Event Type</label>
-          <input type="text" class="input" id="ghEventType" value="build-webview-apk" oninput="saveWorkflowSettings()" />
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="ghToken">GitHub Fine-Grained Token (mexgrid-apk-builder-token)</label>
-          <input type="password" class="input" id="ghToken" placeholder="Paste your github_pat_... token here" oninput="saveTokenIfEnabled()" />
-          <label class="switch-row" style="padding:6px 0 0;border-bottom:none;font-size:12.5px;font-weight:600;color:var(--muted);">
-            <span>Remember token on this device</span>
-            <input type="checkbox" id="ghRememberToken" onchange="saveTokenIfEnabled()" />
-          </label>
-        </div>
 
         <div class="action-row">
-          <button type="button" class="sec-btn primary" onclick="triggerGitHubWorkflow()">⚙️ Trigger GitHub APK Build</button>
+          <button type="button" class="sec-btn primary" onclick="triggerGitHubWorkflow()">⚙️ Trigger APK Build</button>
           <button type="button" class="sec-btn" onclick="copyDispatchCurl()">📋 Copy Dispatch CLI</button>
         </div>
 
         <div class="engine-log" id="workflowLogBox">
-          <strong>GitHub Workflow Ready:</strong> Triggers <code>repository_dispatch</code> with full app &amp; WebView config.
+          <strong>Build Engine Ready:</strong> Configured for <code>Gourab127/mexgrid-apk-builder</code>.
         </div>
       </div>
 
@@ -512,7 +487,7 @@
       </div>
     </section>
 
-    <!-- TEMPLATES & PROFILE -->
+    <!-- TEMPLATES -->
     <section class="screen" id="screen-templates">
       <h1 class="page-title">Templates</h1>
       <div class="option-list">
@@ -529,12 +504,68 @@
       </div>
     </section>
 
+    <!-- PROFILE + GOOGLE SIGN-IN + SUBSCRIPTION + SECRET ADMIN PANEL -->
     <section class="screen" id="screen-profile">
       <h1 class="page-title">Profile &amp; Subscription</h1>
+
       <div class="panel-box" style="margin-top:12px;">
         <div style="font-weight:700;font-size:15px;">MexGrid Project Studio</div>
-        <div class="project-sub" style="margin:6px 0 10px;">Plan Status: <strong id="profilePlanText">Pro Active</strong></div>
-        <button class="sec-btn primary" onclick="togglePlan()">🔄 Switch Plan Status</button>
+        <div class="project-sub" style="margin:6px 0 4px;">Plan Status: <strong id="profilePlanText">Pro Active</strong></div>
+        <div id="firebaseAuthStatus" class="project-sub" style="margin:0 0 10px;">
+          Checking Firebase session...
+        </div>
+
+        <div class="action-row" style="margin-top:6px;">
+          <button type="button" class="sec-btn primary" id="googleSignInBtn" onclick="signInWithGoogle()">🔐 Sign in with Google</button>
+          <button type="button" class="sec-btn" id="googleSignOutBtn" style="display:none;" onclick="signOutGoogle()">Sign Out</button>
+          <button type="button" class="sec-btn" onclick="togglePlan()">🔄 Toggle Local Plan</button>
+        </div>
+
+        <div style="margin-top:12px;text-align:right;">
+          <button type="button" class="small-btn" onclick="openSecretAdminPanel()">🔒 Secret Admin</button>
+        </div>
+      </div>
+
+      <!-- Hidden PIN-Protected Secret Admin Panel -->
+      <div class="panel-box" id="secretAdminPanel" style="display:none;border:2px solid var(--primary);">
+        <div class="field-label">Secret Admin Panel (Protected)</div>
+
+        <div class="field-group">
+          <label class="field-label" for="secAdminGhToken">Admin GitHub Fine-Grained Token</label>
+          <input type="password" class="input" id="secAdminGhToken" placeholder="github_pat_..." />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="secAdminApkUrl">Default Release APK Download URL</label>
+          <input type="url" class="input" id="secAdminApkUrl" placeholder="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/..." />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="secAdminOwner">GitHub Owner</label>
+          <input type="text" class="input" id="secAdminOwner" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="secAdminRepo">GitHub Repository</label>
+          <input type="text" class="input" id="secAdminRepo" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="secAdminEventType">Dispatch Event Type</label>
+          <input type="text" class="input" id="secAdminEventType" />
+        </div>
+
+        <button type="button" class="sec-btn primary" onclick="saveSecretAdminConfig()">💾 Save Secret Admin Config</button>
+
+        <hr style="margin:14px 0;border:none;border-top:1px solid var(--border);" />
+
+        <div class="field-label">Manage User Subscription (Firebase DB)</div>
+        <input type="text" class="input" id="targetUserUid" placeholder="Enter Firebase User UID" />
+        <select class="select" id="targetUserPlan">
+          <option value="pro">pro (Active Subscription)</option>
+          <option value="free">free (Standard)</option>
+        </select>
+        <button type="button" class="sec-btn" style="margin-top:8px;" onclick="grantUserProPlan()">✅ Update User Plan</button>
       </div>
     </section>
 
@@ -545,11 +576,28 @@
     </nav>
   </div>
 
+  <!-- Firebase SDK (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
   <script>
     const STORAGE_KEY = "mexgrid_unified_projects_v3";
     const GH_CONFIG_KEY = "mexgrid_gh_workflow_v1";
-    const GH_TOKEN_KEY = "mexgrid_gh_pat_v1";
+    const SECRET_ADMIN_KEY = "mexgrid_secret_admin_v1";
+    const ADMIN_PIN = "2026";
     const DEFAULT_APK_URL = "https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.0.0-vc1-14/mexgrid-app-studio-v1.0.0-vc1.apk";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDSbe9b2mFZInlCnozNA8ss6jzjYrhQ6go",
+      authDomain: "mexgrid-project-studio.firebaseapp.com",
+      databaseURL: "https://mexgrid-project-studio-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "mexgrid-project-studio",
+      storageBucket: "mexgrid-project-studio.firebasestorage.app",
+      messagingSenderId: "978777269241",
+      appId: "1:978777269241:web:c0cd6bb11daad62d77d328",
+      measurementId: "G-NR4HY79389"
+    };
 
     const initialProjects = [
       {
@@ -570,11 +618,27 @@
     try { projects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [...initialProjects]; }
     catch { projects = [...initialProjects]; }
 
-    let ghConfig = { owner: "Gourab127", repo: "mexgrid-apk-builder", eventType: "build-webview-apk" };
+    let adminConfig = {
+      ghToken: "",
+      defaultApkUrl: DEFAULT_APK_URL,
+      owner: "Gourab127",
+      repo: "mexgrid-apk-builder",
+      eventType: "build-webview-apk"
+    };
+    try { adminConfig = { ...adminConfig, ...(JSON.parse(localStorage.getItem(SECRET_ADMIN_KEY)) || {}) }; }
+    catch {}
+
+    let ghConfig = {
+      owner: adminConfig.owner || "Gourab127",
+      repo: adminConfig.repo || "mexgrid-apk-builder",
+      eventType: adminConfig.eventType || "build-webview-apk"
+    };
     try { ghConfig = { ...ghConfig, ...(JSON.parse(localStorage.getItem(GH_CONFIG_KEY)) || {}) }; }
     catch {}
 
     let isPro = true;
+    let fbApp = null, fbAuth = null, fbDb = null;
+    let currentUser = null;
 
     const state = {
       appName: "MexGrid App Studio",
@@ -583,7 +647,7 @@
       versionCode: "1",
       titleBarColor: "#3F51B5",
       rotation: "Auto Rotate",
-      apkUrl: DEFAULT_APK_URL,
+      apkUrl: adminConfig.defaultApkUrl || DEFAULT_APK_URL,
       buildStatus: "Ready to Install APK",
       sourceType: "html",
       htmlCode: "<!DOCTYPE html>\n<html>\n<body style='font-family:sans-serif;padding:24px;'>\n  <h2>MexGrid WebView App</h2>\n</body>\n</html>",
@@ -606,26 +670,6 @@
     ];
 
     document.getElementById("inputHtmlCode").value = state.htmlCode;
-    document.getElementById("ghOwner").value = ghConfig.owner;
-    document.getElementById("ghRepo").value = ghConfig.repo;
-    document.getElementById("ghEventType").value = ghConfig.eventType;
-
-    try {
-      const savedToken = localStorage.getItem(GH_TOKEN_KEY);
-      if (savedToken) {
-        document.getElementById("ghToken").value = savedToken;
-        document.getElementById("ghRememberToken").checked = true;
-      }
-    } catch {}
-
-    function saveTokenIfEnabled() {
-      const tokenVal = document.getElementById("ghToken").value.trim();
-      const remember = document.getElementById("ghRememberToken").checked;
-      try {
-        if (remember && tokenVal) localStorage.setItem(GH_TOKEN_KEY, tokenVal);
-        else localStorage.removeItem(GH_TOKEN_KEY);
-      } catch {}
-    }
 
     function sanitizePackageName(rawName) {
       const slug = String(rawName || "appstudio").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -662,9 +706,9 @@
 
     function saveWorkflowSettings() {
       ghConfig = {
-        owner: document.getElementById("ghOwner").value.trim() || "Gourab127",
-        repo: document.getElementById("ghRepo").value.trim() || "mexgrid-apk-builder",
-        eventType: document.getElementById("ghEventType").value.trim() || "build-webview-apk"
+        owner: adminConfig.owner || ghConfig.owner || "Gourab127",
+        repo: adminConfig.repo || ghConfig.repo || "mexgrid-apk-builder",
+        eventType: adminConfig.eventType || ghConfig.eventType || "build-webview-apk"
       };
       try { localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig)); } catch {}
     }
@@ -720,7 +764,7 @@
       if (found) {
         state.appName = found.name;
         state.packageName = found.packageName || sanitizePackageName(found.name);
-        state.apkUrl = found.apkUrl || "";
+        state.apkUrl = found.apkUrl || adminConfig.defaultApkUrl || DEFAULT_APK_URL;
         state.buildStatus = isValidHttpUrl(state.apkUrl) ? "Ready to Install APK" : (found.buildStatus || "Draft");
       }
       syncInstallScreen();
@@ -746,10 +790,14 @@
       showScreen("screen-" + tab);
     }
 
-    function togglePlan() {
-      isPro = !isPro;
+    function applyPlanBadge() {
       document.getElementById("planBadge").textContent = isPro ? "Pro Active" : "Free Trial";
       document.getElementById("profilePlanText").textContent = isPro ? "Pro Active" : "Free Trial";
+    }
+
+    function togglePlan() {
+      isPro = !isPro;
+      applyPlanBadge();
     }
 
     function selectSource(type) {
@@ -869,7 +917,7 @@
         box.innerHTML = `
           <div style="font-weight:800;font-size:16px;">Level 10: Ready for Build &amp; Install</div>
           <div style="font-size:13px;color:var(--muted);margin-top:6px;">
-            Project: <strong>${esc(state.appName)}</strong> (${esc(state.packageName)}). Tap Next to open GitHub APK Workflow &amp; Install controls.
+            Project: <strong>${esc(state.appName)}</strong> (${esc(state.packageName)}). Tap Next to open Build &amp; Install controls.
           </div>
           ${renderColorSelectorHtml(9, "Level 10 Theme Color")}
         `;
@@ -925,7 +973,7 @@
         btnLabel.textContent = "Install APK Now";
       } else {
         box.classList.remove("ready");
-        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">${esc(state.buildStatus)}</span> — Paste an APK Download URL or trigger GitHub build.`;
+        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">${esc(state.buildStatus)}</span> — Configure APK URL in Secret Admin or trigger build.`;
         btn.classList.remove("install-ready");
         btnLabel.textContent = "Install APK (Set APK URL First)";
       }
@@ -945,7 +993,7 @@
       document.getElementById("instTitleBarHex").value = state.titleBarColor;
       document.getElementById("instTitleBarPicker").value = /^#[0-9A-Fa-f]{6}$/.test(state.titleBarColor) ? state.titleBarColor : "#3F51B5";
       document.getElementById("instRotationMethod").value = state.rotation;
-      document.getElementById("instApkDownloadUrl").value = state.apkUrl;
+      document.getElementById("instApkDownloadUrl").value = state.apkUrl || adminConfig.defaultApkUrl || DEFAULT_APK_URL;
 
       const box = document.getElementById("finalAppIconBox");
       if (state.logoType === "custom" && state.customLogoDataUrl) {
@@ -960,13 +1008,17 @@
     }
 
     function getUnifiedPayload() {
+      const owner = adminConfig.owner || ghConfig.owner || "Gourab127";
+      const repo = adminConfig.repo || ghConfig.repo || "mexgrid-apk-builder";
+      const eventType = adminConfig.eventType || ghConfig.eventType || "build-webview-apk";
+
       return {
         studio: "MexGrid Project Studio",
         sourceType: state.sourceType,
         linkUrl: state.linkUrl,
         fileName: state.fileName,
         levelColors: state.colors,
-        github: { ...ghConfig },
+        github: { owner, repo, eventType },
         app: {
           name: document.getElementById("instAppName").value.trim() || "MexGrid App Studio",
           packageName: document.getElementById("instPkgName").value.trim() || "com.mexgrid.appstudio",
@@ -1021,13 +1073,21 @@
     }
 
     async function triggerGitHubWorkflow() {
-      saveWorkflowSettings();
-      saveTokenIfEnabled();
+      if (!isPro) {
+        document.getElementById("workflowLogBox").innerHTML =
+          "⚠️ <strong>Subscription Required:</strong> Sign in with an active Pro plan to trigger APK builds.";
+        return;
+      }
+
       const payload = getUnifiedPayload();
-      const token = document.getElementById("ghToken").value.trim();
+      const owner = payload.github.owner;
+      const repo = payload.github.repo;
+      const eventType = payload.github.eventType;
+      const token = (adminConfig.ghToken || "").trim();
       const logBox = document.getElementById("workflowLogBox");
+
       const dispatchBody = {
-        event_type: ghConfig.eventType,
+        event_type: eventType,
         client_payload: {
           appName: payload.app.name,
           packageName: payload.app.packageName,
@@ -1048,15 +1108,14 @@
 
       if (!token) {
         logBox.innerHTML = `
-          <strong>Dispatch Prepared (No Token):</strong> Target <code>${esc(ghConfig.owner)}/${esc(ghConfig.repo)}</code> (<code>${esc(ghConfig.eventType)}</code>).<br/>
-          Paste your <code>github_pat_...</code> token above to trigger directly from browser, or use <strong>Copy Dispatch CLI</strong>.
+          <strong>Admin Token Not Set Yet:</strong> Open <strong>Profile → 🔒 Secret Admin</strong> (PIN: <code>${esc(ADMIN_PIN)}</code>) to save your GitHub Fine-Grained Token, or use <strong>Copy Dispatch CLI</strong>.
         `;
         return;
       }
 
-      logBox.innerHTML = `⏳ Dispatching to <code>${esc(ghConfig.owner)}/${esc(ghConfig.repo)}</code>...`;
+      logBox.innerHTML = `⏳ Dispatching build to <code>${esc(owner)}/${esc(repo)}</code>...`;
       try {
-        const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/dispatches`, {
+        const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/dispatches`, {
           method: "POST",
           headers: {
             "Accept": "application/vnd.github+json",
@@ -1068,21 +1127,20 @@
 
         if (res.status === 204 || res.ok) {
           logBox.innerHTML = `
-            ✅ <strong>GitHub Workflow Triggered:</strong> Build started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>). Once the GitHub Action finishes, paste the new Release APK URL above if needed.
+            ✅ <strong>GitHub Build Triggered:</strong> Started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>).
           `;
         } else {
           const errText = await res.text();
-          logBox.innerHTML = `⚠️ <strong>GitHub API Response (${res.status}):</strong> ${esc(errText || "Check token permissions (Contents: Read and write on mexgrid-apk-builder).")}`;
+          logBox.innerHTML = `⚠️ <strong>GitHub API (${res.status}):</strong> ${esc(errText || "Check token permissions.")}`;
         }
       } catch (err) {
-        logBox.innerHTML = `⚠️ <strong>Network / CORS Error:</strong> ${esc(err.message)}. Use <strong>Copy Dispatch CLI</strong> to trigger from terminal or CI.`;
+        logBox.innerHTML = `⚠️ <strong>Network Error:</strong> ${esc(err.message)}. Use <strong>Copy Dispatch CLI</strong> if needed.`;
       }
     }
 
     function copyDispatchCurl() {
-      saveWorkflowSettings();
       const payload = getUnifiedPayload();
-      const cmd = `curl -X POST -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/dispatches -d '${JSON.stringify({ event_type: ghConfig.eventType, client_payload: { appName: payload.app.name, packageName: payload.app.packageName, versionName: payload.app.versionName, versionCode: payload.app.versionCode } })}'`;
+      const cmd = `curl -X POST -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/${payload.github.owner}/${payload.github.repo}/dispatches -d '${JSON.stringify({ event_type: payload.github.eventType, client_payload: { appName: payload.app.name, packageName: payload.app.packageName, versionName: payload.app.versionName, versionCode: payload.app.versionCode } })}'`;
       navigator.clipboard?.writeText(cmd);
       document.getElementById("workflowLogBox").innerHTML = `📋 <strong>Dispatch CLI Copied:</strong> <code>${esc(cmd)}</code>`;
     }
@@ -1090,15 +1148,15 @@
     function installOrDownloadApk() {
       if (!isPro) {
         document.getElementById("installStatusBox").innerHTML =
-          "⚠️ <strong>Subscription Inactive:</strong> Switch to Pro Active in Profile to install.";
+          "⚠️ <strong>Subscription Inactive:</strong> Sign in with a Pro account or switch plan status to install.";
         return;
       }
       const payload = getUnifiedPayload();
-      const apkUrl = payload.app.apkUrl;
+      const apkUrl = payload.app.apkUrl || adminConfig.defaultApkUrl || DEFAULT_APK_URL;
 
       if (!isValidHttpUrl(apkUrl)) {
         document.getElementById("installStatusBox").innerHTML =
-          "⚠️ <strong>APK Download URL Missing:</strong> Enter a valid <code>https://...apk</code> URL first.";
+          "⚠️ <strong>APK Download URL Missing:</strong> Set a valid <code>https://...apk</code> URL first.";
         return;
       }
 
@@ -1138,6 +1196,164 @@
       a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    // Firebase Auth + Realtime Database + Secret Admin Panel
+    function initFirebaseSystem() {
+      if (typeof firebase === "undefined") {
+        document.getElementById("firebaseAuthStatus").textContent = "Firebase SDK unavailable.";
+        return;
+      }
+      if (!firebase.apps.length) {
+        fbApp = firebase.initializeApp(firebaseConfig);
+      } else {
+        fbApp = firebase.app();
+      }
+      fbAuth = firebase.auth();
+      fbDb = firebase.database();
+
+      fbDb.ref("adminConfig").on("value", (snap) => {
+        const cfg = snap.val();
+        if (cfg && typeof cfg === "object") {
+          if (cfg.defaultApkUrl && isValidHttpUrl(cfg.defaultApkUrl)) {
+            adminConfig.defaultApkUrl = cfg.defaultApkUrl;
+            state.apkUrl = cfg.defaultApkUrl;
+            if (projects.length > 0 && !projects[0].apkUrl) {
+              projects[0].apkUrl = cfg.defaultApkUrl;
+              saveProjects();
+              renderProjects();
+            }
+          }
+          if (cfg.owner) adminConfig.owner = cfg.owner;
+          if (cfg.repo) adminConfig.repo = cfg.repo;
+          if (cfg.eventType) adminConfig.eventType = cfg.eventType;
+          saveWorkflowSettings();
+          if (document.getElementById("screen-install").classList.contains("active")) {
+            syncInstallScreen();
+          }
+        }
+      });
+
+      fbAuth.onAuthStateChanged((user) => {
+        currentUser = user;
+        updateAuthUI();
+        if (user) {
+          const userRef = fbDb.ref(`users/${user.uid}`);
+          userRef.on("value", (snap) => {
+            const data = snap.val();
+            if (!data) {
+              userRef.set({
+                name: user.displayName || "User",
+                email: user.email || "",
+                plan: "pro",
+                createdAt: Date.now()
+              });
+              isPro = true;
+            } else {
+              isPro = data.plan === "pro" || data.plan === "active";
+            }
+            applyPlanBadge();
+          });
+        } else {
+          updateAuthUI();
+        }
+      });
+    }
+
+    function updateAuthUI() {
+      const statusEl = document.getElementById("firebaseAuthStatus");
+      const loginBtn = document.getElementById("googleSignInBtn");
+      const logoutBtn = document.getElementById("googleSignOutBtn");
+      if (!statusEl) return;
+
+      if (currentUser) {
+        statusEl.innerHTML = `Signed in as <strong>${esc(currentUser.email || currentUser.displayName)}</strong> (UID: <code>${esc(currentUser.uid)}</code>)`;
+        if (loginBtn) loginBtn.style.display = "none";
+        if (logoutBtn) logoutBtn.style.display = "inline-block";
+      } else {
+        statusEl.textContent = "Not signed in — Sign in with Google to sync account & subscription.";
+        if (loginBtn) loginBtn.style.display = "inline-block";
+        if (logoutBtn) logoutBtn.style.display = "none";
+      }
+    }
+
+    async function signInWithGoogle() {
+      if (!fbAuth) { alert("Firebase Auth not initialized."); return; }
+      const provider = new firebase.auth.GoogleAuthProvider();
+      try {
+        await fbAuth.signInWithPopup(provider);
+      } catch (err) {
+        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+          await fbAuth.signInWithRedirect(provider);
+        } else {
+          alert("Google Sign-In error: " + err.message);
+        }
+      }
+    }
+
+    async function signOutGoogle() {
+      if (!fbAuth) return;
+      await fbAuth.signOut();
+    }
+
+    function openSecretAdminPanel() {
+      const pin = prompt("Enter Secret Admin PIN:");
+      if (pin !== ADMIN_PIN) {
+        alert("Invalid Secret Admin PIN.");
+        return;
+      }
+      const panel = document.getElementById("secretAdminPanel");
+      panel.style.display = "block";
+      document.getElementById("secAdminGhToken").value = adminConfig.ghToken || "";
+      document.getElementById("secAdminApkUrl").value = adminConfig.defaultApkUrl || DEFAULT_APK_URL;
+      document.getElementById("secAdminOwner").value = adminConfig.owner || "Gourab127";
+      document.getElementById("secAdminRepo").value = adminConfig.repo || "mexgrid-apk-builder";
+      document.getElementById("secAdminEventType").value = adminConfig.eventType || "build-webview-apk";
+      panel.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function saveSecretAdminConfig() {
+      adminConfig.ghToken = document.getElementById("secAdminGhToken").value.trim();
+      adminConfig.defaultApkUrl = document.getElementById("secAdminApkUrl").value.trim() || DEFAULT_APK_URL;
+      adminConfig.owner = document.getElementById("secAdminOwner").value.trim() || "Gourab127";
+      adminConfig.repo = document.getElementById("secAdminRepo").value.trim() || "mexgrid-apk-builder";
+      adminConfig.eventType = document.getElementById("secAdminEventType").value.trim() || "build-webview-apk";
+
+      try { localStorage.setItem(SECRET_ADMIN_KEY, JSON.stringify(adminConfig)); } catch {}
+      saveWorkflowSettings();
+
+      state.apkUrl = adminConfig.defaultApkUrl;
+      state.buildStatus = isValidHttpUrl(state.apkUrl) ? "Ready to Install APK" : "Draft";
+
+      if (fbDb) {
+        try {
+          await fbDb.ref("adminConfig").update({
+            defaultApkUrl: adminConfig.defaultApkUrl,
+            owner: adminConfig.owner,
+            repo: adminConfig.repo,
+            eventType: adminConfig.eventType,
+            updatedAt: Date.now()
+          });
+        } catch (e) {
+          console.warn("Firebase adminConfig update:", e);
+        }
+      }
+
+      saveCurrentToProjectList();
+      syncInstallScreen();
+      alert("Secret Admin Config saved!");
+    }
+
+    async function grantUserProPlan() {
+      if (!fbDb) { alert("Firebase Database not connected."); return; }
+      const targetUid = document.getElementById("targetUserUid").value.trim();
+      const targetPlan = document.getElementById("targetUserPlan").value;
+      if (!targetUid) { alert("Enter target Firebase User UID."); return; }
+      await fbDb.ref(`users/${targetUid}`).update({
+        plan: targetPlan,
+        updatedAt: Date.now()
+      });
+      alert(`Updated UID ${targetUid} plan to "${targetPlan}".`);
     }
 
     // Coloring Engine
@@ -1256,9 +1472,11 @@
       switchNav("projects");
     }
 
+    applyPlanBadge();
     renderProjects();
     initPalette();
     drawColoringTemplate("mandala");
+    initFirebaseSystem();
   </script>
 </body>
 </html>
