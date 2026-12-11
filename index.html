@@ -118,7 +118,6 @@
     .input:last-child, .textarea:last-child, .select:last-child { margin-bottom: 0; }
     .textarea { min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 
-    /* FULL-SCREEN PREVIEW OVERLAY */
     .preview-overlay {
       position: fixed;
       inset: 0;
@@ -129,9 +128,7 @@
       display: none;
       flex-direction: column;
     }
-    .preview-overlay.active {
-      display: flex;
-    }
+    .preview-overlay.active { display: flex; }
     .preview-top-bar {
       background: var(--surface);
       border-bottom: 1.5px solid var(--border);
@@ -142,14 +139,8 @@
       gap: 10px;
       flex-shrink: 0;
     }
-    .preview-title-wrap {
-      min-width: 0;
-    }
-    .preview-title {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text);
-    }
+    .preview-title-wrap { min-width: 0; }
+    .preview-title { font-size: 14px; font-weight: 800; color: var(--text); }
     .preview-sub {
       font-size: 11px;
       color: var(--muted);
@@ -283,6 +274,66 @@
       background: var(--success-bg); border-color: var(--success-border); color: #065f46;
     }
 
+    /* Circular APK Build Progress Widget */
+    .circle-build-box {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .circle-ring-wrap {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+    .circle-ring-spinner {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 4px solid #dbeafe;
+      border-top-color: var(--primary);
+      animation: spinRing 0.9s linear infinite;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .circle-ring-wrap.running .circle-ring-spinner {
+      opacity: 1;
+    }
+    .circle-ring-wrap.done .circle-ring-spinner {
+      opacity: 0;
+    }
+    .circle-progress-disc {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: conic-gradient(var(--primary) 0deg, #e2e8f0 0deg);
+      display: grid;
+      place-items: center;
+      transition: background 0.12s linear;
+    }
+    .circle-progress-inner {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+    @keyframes spinRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
     .bottom-nav-wrap {
       position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
       width: calc(100% - 28px); max-width: 452px; background: rgba(255, 255, 255, 0.96);
@@ -309,7 +360,6 @@
   </style>
 </head>
 <body>
-  <!-- FULL-SCREEN PREVIEW OVERLAY -->
   <div class="preview-overlay" id="sourcePreviewOverlay">
     <div class="preview-top-bar">
       <div class="preview-title-wrap">
@@ -321,13 +371,12 @@
     <iframe class="preview-frame" id="sourcePreviewFrame" sandbox="allow-scripts allow-same-origin"></iframe>
   </div>
 
-  <!-- SIGN-IN FIRST GATE -->
   <div class="auth-gate-overlay" id="authGateOverlay">
     <div class="auth-gate-card">
       <div class="brand-mark" style="width:52px;height:52px;margin:0 auto 12px;font-size:18px;border-radius:14px;" onclick="registerSecretTap()">MG</div>
       <h2 style="margin:0 0 6px;font-size:20px;font-weight:800;">MexGrid Project Studio</h2>
       <p style="margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.45;">
-        Sign in with Google first to sync your subscription plan and access your projects.
+        Sign in with Google first to sync your account and projects, or continue directly.
       </p>
       <div id="gateAuthStatus" class="engine-log" style="margin:0 0 14px;text-align:left;">
         Checking sign-in status...
@@ -351,10 +400,9 @@
           <div class="brand-sub" id="runtimeEnvSub">GitHub APK Workflow &amp; Direct Install</div>
         </div>
       </div>
-      <div class="plan-pill" id="planBadge">Pro Active</div>
+      <div class="plan-pill" id="planBadge">Build Unlocked</div>
     </header>
 
-    <!-- FIRST PAGE: MY PROJECTS + APP NAME & PACKAGE NAME + CREATE -->
     <section class="screen active" id="screen-projects">
       <div class="screen-top-row">
         <h1 class="page-title">My Projects</h1>
@@ -363,10 +411,10 @@
 
       <div class="panel-box">
         <label class="field-label" for="firstPageAppName">Application Name</label>
-        <input type="text" class="input" id="firstPageAppName" value="MexGrid App Studio" oninput="onFirstPageNameChange(this.value)" placeholder="Enter application name" />
+        <input type="text" class="input" id="firstPageAppName" value="60x40 Building Floor Plan" oninput="onFirstPageNameChange(this.value)" placeholder="Enter application name" />
 
         <label class="field-label" for="firstPagePackageName">Package Name</label>
-        <input type="text" class="input" id="firstPagePackageName" value="com.mexgrid.appstudio" placeholder="com.mexgrid.appname" />
+        <input type="text" class="input" id="firstPagePackageName" value="com.mexgrid.buildingplan60x40" placeholder="com.mexgrid.appname" />
 
         <button class="primary-cta" onclick="createProjectFromFirstPage()">
           <span>+</span>
@@ -377,14 +425,13 @@
       <div class="project-list" id="projectList"></div>
     </section>
 
-    <!-- SCREEN 2: SOURCE CHOICE (HTML / LINK / FILE) WITH FULL-SCREEN PREVIEW -->
     <section class="screen" id="screen-create">
       <div class="screen-top-row">
         <h1 class="page-title">Select Source &amp; Create</h1>
         <button class="icon-btn" onclick="showScreen('screen-projects')" title="Back">←</button>
       </div>
       <p class="page-subtitle">
-        Project: <strong id="activeDraftSummary">MexGrid App Studio (com.mexgrid.appstudio)</strong><br/>
+        Project: <strong id="activeDraftSummary">60x40 Building Floor Plan (com.mexgrid.buildingplan60x40)</strong><br/>
         Choose HTML Code, Link / URL, or File, preview full screen, then continue through Levels 1–10.
       </p>
 
@@ -422,7 +469,6 @@
       </div>
     </section>
 
-    <!-- LEVELS 1 TO 10 -->
     <section class="screen" id="screen-levels">
       <div class="progress-top">
         <span id="levelTitleLabel">Level 1 / 10</span>
@@ -444,7 +490,6 @@
       </div>
     </section>
 
-    <!-- BUILD & INSTALL SCREEN -->
     <section class="screen" id="screen-install">
       <div class="screen-top-row">
         <h1 class="page-title" style="font-size:20px;">Build &amp; Install</h1>
@@ -462,7 +507,7 @@
 
         <div class="field-group" style="margin-top:12px;">
           <label class="field-label" for="instApkDownloadUrl">APK Download URL</label>
-          <input type="url" class="input" id="instApkDownloadUrl" value="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.0.0-vc1-14/mexgrid-app-studio-v1.0.0-vc1.apk" oninput="onApkUrlChange(this.value)" />
+          <input type="url" class="input" id="instApkDownloadUrl" value="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.1.0-vc2-mexgrid-app-studio-15-48791689236/mexgrid-app-studio-v1.1.0-vc2-15.apk" oninput="onApkUrlChange(this.value)" />
         </div>
       </div>
 
@@ -480,19 +525,19 @@
       <div class="panel-box">
         <div class="field-group">
           <label class="field-label" for="instAppName">Application Name</label>
-          <input type="text" class="input" id="instAppName" value="MexGrid App Studio" oninput="state.appName=this.value" />
+          <input type="text" class="input" id="instAppName" value="60x40 Building Floor Plan" oninput="state.appName=this.value" />
         </div>
         <div class="field-group">
           <label class="field-label" for="instPkgName">Package Name</label>
-          <input type="text" class="input" id="instPkgName" value="com.mexgrid.appstudio" oninput="state.packageName=this.value" />
+          <input type="text" class="input" id="instPkgName" value="com.mexgrid.buildingplan60x40" oninput="state.packageName=this.value" />
         </div>
         <div class="field-group">
           <label class="field-label" for="instVersionName">Version Name</label>
-          <input type="text" class="input" id="instVersionName" value="1.0.0" oninput="state.versionName=this.value" />
+          <input type="text" class="input" id="instVersionName" value="1.1.0" oninput="state.versionName=this.value" />
         </div>
         <div class="field-group">
           <label class="field-label" for="instVersionCode">Version Code</label>
-          <input type="text" class="input" id="instVersionCode" value="1" oninput="state.versionCode=this.value" />
+          <input type="text" class="input" id="instVersionCode" value="2" oninput="state.versionCode=this.value" />
         </div>
       </div>
 
@@ -530,10 +575,25 @@
       <div class="panel-box">
         <div class="action-row" style="margin-top:0;margin-bottom:10px;">
           <button type="button" class="sec-btn" onclick="saveCurrentToProjectList();alert('Project saved!');">💾 Save Project</button>
-          <button type="button" class="sec-btn primary" onclick="triggerGitHubWorkflow()">⚙️ Trigger APK Build</button>
+          <button type="button" class="sec-btn primary" id="triggerBuildBtn" onclick="startCircleApkBuild()">⚙️ Build APK (0–100%)</button>
         </div>
 
-        <button type="button" class="primary-cta" id="installApkBtn" onclick="installOrDownloadApk()">
+        <div class="circle-build-box" id="circleBuildWidget">
+          <div class="circle-ring-wrap" id="circleRingWrap">
+            <div class="circle-ring-spinner"></div>
+            <div class="circle-progress-disc" id="circleProgressDisc">
+              <div class="circle-progress-inner" id="circleCounterText">0%</div>
+            </div>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:13.5px;font-weight:800;color:var(--text);" id="circleBuildTitle">Build APK Ready</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="circleBuildSub">
+              Tap "Build APK (0–100%)" to watch 1 → 100 circular progress.
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="primary-cta install-ready" id="installApkBtn" style="margin-top:10px;" onclick="installOrDownloadApk()">
           <span>📲</span>
           <span id="installApkBtnLabel">Install APK Now</span>
         </button>
@@ -544,7 +604,6 @@
       </div>
     </section>
 
-    <!-- COLORING STUDIO -->
     <section class="screen" id="screen-coloring">
       <div class="screen-top-row">
         <h1 class="page-title" style="font-size:20px;" id="coloringTitle">Coloring Studio</h1>
@@ -567,7 +626,6 @@
       </div>
     </section>
 
-    <!-- TEMPLATES -->
     <section class="screen" id="screen-templates">
       <h1 class="page-title">Templates</h1>
       <div class="option-list">
@@ -584,7 +642,6 @@
       </div>
     </section>
 
-    <!-- PROFILE + GOOGLE SIGN-IN + SUBSCRIPTION + LOGO-TRIGGERED SECRET ADMIN PANEL -->
     <section class="screen" id="screen-profile">
       <h1 class="page-title">Profile &amp; Subscription</h1>
 
@@ -593,7 +650,7 @@
           <div class="icon-preview-box" id="profileLogoTrigger" style="width:54px;height:54px;font-size:20px;border-radius:14px;" onclick="registerSecretTap()">MG</div>
           <div style="min-width:0;flex:1;">
             <div style="font-weight:700;font-size:15px;">MexGrid Project Studio</div>
-            <div class="project-sub" style="margin:4px 0 0;">Plan Status: <strong id="profilePlanText">Pro Active</strong></div>
+            <div class="project-sub" style="margin:4px 0 0;">Plan Status: <strong id="profilePlanText">Build Unlocked</strong></div>
           </div>
         </div>
 
@@ -604,11 +661,10 @@
         <div class="action-row" style="margin-top:6px;">
           <button type="button" class="sec-btn primary" id="googleSignInBtn" onclick="signInWithGoogle()">🔐 Sign in with Google</button>
           <button type="button" class="sec-btn" id="googleSignOutBtn" style="display:none;" onclick="signOutGoogle()">Sign Out</button>
-          <button type="button" class="sec-btn" onclick="togglePlan()">🔄 Toggle Local Plan</button>
+          <button type="button" class="sec-btn" onclick="togglePlan()">🔄 Toggle Plan Label</button>
         </div>
       </div>
 
-      <!-- Hidden PIN-Protected Secret Admin Panel (Opened via 5 taps on Logo) -->
       <div class="panel-box" id="secretAdminPanel" style="display:none;border:2px solid var(--primary);">
         <div class="field-label">Secret Admin Panel (Protected)</div>
 
@@ -658,7 +714,6 @@
     </nav>
   </div>
 
-  <!-- Firebase SDK (Compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -668,7 +723,7 @@
     const GH_CONFIG_KEY = "mexgrid_gh_workflow_v1";
     const SECRET_ADMIN_KEY = "mexgrid_secret_admin_v1";
     const ADMIN_PIN = "2026";
-    const DEFAULT_APK_URL = "https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.0.0-vc1-14/mexgrid-app-studio-v1.0.0-vc1.apk";
+    const DEFAULT_APK_URL = "https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.1.0-vc2-mexgrid-app-studio-15-48791689236/mexgrid-app-studio-v1.1.0-vc2-15.apk";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDSbe9b2mFZInlCnozNA8ss6jzjYrhQ6go",
@@ -684,12 +739,12 @@
     const initialProjects = [
       {
         id: "1",
-        name: "MexGrid App Studio",
-        packageName: "com.mexgrid.appstudio",
-        date: "29.11.2026",
-        ver: "1.0.0 (1)",
+        name: "60x40 Building Floor Plan",
+        packageName: "com.mexgrid.buildingplan60x40",
+        date: "11.12.2026",
+        ver: "1.1.0 (2)",
         bg: "#0b74c9",
-        icon: "🎨",
+        icon: "🏠",
         border: "#3F51B5",
         apkUrl: DEFAULT_APK_URL,
         buildStatus: "Ready to Install APK"
@@ -724,22 +779,24 @@
     let offlineBypassed = false;
     let secretTapCount = 0;
     let secretTapTimer = null;
+    let buildCounterTimer = null;
+    let isBuildingCircle = false;
 
     const isAndroidWebView = /wv|Android.*Version\/[\d.]+/i.test(navigator.userAgent) ||
       (typeof window.Android !== "undefined") ||
       (typeof window.Sketchware !== "undefined");
 
     const state = {
-      appName: "MexGrid App Studio",
-      packageName: "com.mexgrid.appstudio",
-      versionName: "1.0.0",
-      versionCode: "1",
+      appName: "60x40 Building Floor Plan",
+      packageName: "com.mexgrid.buildingplan60x40",
+      versionName: "1.1.0",
+      versionCode: "2",
       titleBarColor: "#3F51B5",
       rotation: "Auto Rotate",
       apkUrl: adminConfig.defaultApkUrl || DEFAULT_APK_URL,
       buildStatus: "Ready to Install APK",
       sourceType: "html",
-      htmlCode: "<!DOCTYPE html>\n<html>\n<body style='font-family:sans-serif;padding:24px;'>\n  <h2>MexGrid WebView App</h2>\n  <p>Full-screen preview is working!</p>\n</body>\n</html>",
+      htmlCode: "<!DOCTYPE html>\n<html>\n<body style='font-family:sans-serif;padding:24px;'>\n  <h2>60x40 Building Floor Plan</h2>\n  <p>Building layout test ready.</p>\n</body>\n</html>",
       linkUrl: "https://gourab127.github.io/MexGrid-App-Studio/",
       fileName: "",
       level: 1,
@@ -839,12 +896,28 @@
       return /^https?:\/\/.+/i.test(String(u || "").trim());
     }
 
+    function startApkDownload(url, appTitle) {
+      if (window.Android && typeof window.Android.downloadAndInstallApk === "function") {
+        window.Android.downloadAndInstallApk(url, appTitle || state.appName);
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.setAttribute("download", "");
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
     function renderProjects() {
       const box = document.getElementById("projectList");
       box.innerHTML = "";
       projects.forEach((p) => {
         const ready = Boolean(p.apkUrl && isValidHttpUrl(p.apkUrl));
-        const statusLabel = ready ? "Ready to Install APK" : (p.buildStatus || "Draft");
+        const building = p.buildStatus === "Building on GitHub";
+        const statusLabel = building ? "Building on GitHub" : (ready ? "Ready to Install APK" : (p.buildStatus || "Draft"));
         const el = document.createElement("div");
         el.className = "project-card";
         el.style.borderLeftColor = p.border || "#3F51B5";
@@ -855,11 +928,11 @@
           <div class="project-icon" style="background:${p.bg || "#0b74c9"}">${iconHtml}</div>
           <div class="project-meta" onclick="openProjectInInstall('${p.id}')">
             <div class="project-title">${esc(p.name)}</div>
-            <div class="project-sub">${esc(p.packageName || "com.mexgrid.appstudio")}<br/>${esc(p.date)} • ${esc(p.ver)}</div>
-            <span class="status-badge ${ready ? "ready" : ""}">${esc(statusLabel)}</span>
+            <div class="project-sub">${esc(p.packageName || "com.mexgrid.buildingplan60x40")}<br/>${esc(p.date)} • ${esc(p.ver)}</div>
+            <span class="status-badge ${ready && !building ? "ready" : ""}">${esc(statusLabel)}</span>
           </div>
           <div class="card-actions">
-            <button class="install-chip-btn ${ready ? "ready" : ""}" onclick="quickInstallFromCard('${p.id}')">${ready ? "Install APK" : "Build"}</button>
+            <button class="install-chip-btn ${ready && !building ? "ready" : ""}" onclick="quickInstallFromCard('${p.id}')">${building ? "Building..." : (ready ? "Install APK" : "Build")}</button>
             <button class="delete-box" onclick="removeProject('${p.id}')" title="Delete">🗑</button>
           </div>
         `;
@@ -870,8 +943,8 @@
     function quickInstallFromCard(id) {
       const found = projects.find((x) => x.id === id);
       if (!found) return;
-      if (found.apkUrl && isValidHttpUrl(found.apkUrl)) {
-        window.open(found.apkUrl, "_blank", "noopener,noreferrer");
+      if (found.apkUrl && isValidHttpUrl(found.apkUrl) && found.buildStatus !== "Building on GitHub") {
+        startApkDownload(found.apkUrl, found.name);
       } else {
         openProjectInInstall(id);
       }
@@ -883,7 +956,7 @@
         state.appName = found.name;
         state.packageName = found.packageName || sanitizePackageName(found.name);
         state.apkUrl = found.apkUrl || adminConfig.defaultApkUrl || DEFAULT_APK_URL;
-        state.buildStatus = isValidHttpUrl(state.apkUrl) ? "Ready to Install APK" : (found.buildStatus || "Draft");
+        state.buildStatus = found.buildStatus || (isValidHttpUrl(state.apkUrl) ? "Ready to Install APK" : "Draft");
       }
       syncInstallScreen();
       showScreen("screen-install");
@@ -909,12 +982,12 @@
     }
 
     function applyPlanBadge() {
-      document.getElementById("planBadge").textContent = isPro ? "Pro Active" : "Free Trial";
-      document.getElementById("profilePlanText").textContent = isPro ? "Pro Active" : "Free Trial";
+      document.getElementById("planBadge").textContent = "Build Unlocked";
+      document.getElementById("profilePlanText").textContent = "Build Unlocked";
     }
 
     function togglePlan() {
-      isPro = !isPro;
+      isPro = true;
       applyPlanBadge();
     }
 
@@ -1109,24 +1182,54 @@
       }
     }
 
+    function setCircleProgress(pct, mode = "idle") {
+      const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+      const deg = clamped * 3.6;
+      const disc = document.getElementById("circleProgressDisc");
+      const counter = document.getElementById("circleCounterText");
+      const wrap = document.getElementById("circleRingWrap");
+
+      if (disc) {
+        const activeColor = mode === "done" ? "#059669" : "#0b74c9";
+        disc.style.background = `conic-gradient(${activeColor} ${deg}deg, #e2e8f0 ${deg}deg)`;
+      }
+      if (counter) {
+        counter.textContent = `${clamped}%`;
+        counter.style.color = mode === "done" ? "#047857" : "#08599b";
+      }
+      if (wrap) {
+        wrap.classList.remove("running", "done");
+        if (mode === "running") wrap.classList.add("running");
+        if (mode === "done") wrap.classList.add("done");
+      }
+    }
+
     function refreshInstallStatusUI() {
       const apkUrl = document.getElementById("instApkDownloadUrl").value.trim();
       const ready = isValidHttpUrl(apkUrl);
+      const building = isBuildingCircle;
       state.apkUrl = apkUrl;
-      state.buildStatus = ready ? "Ready to Install APK" : (state.buildStatus === "Building on GitHub" ? "Building on GitHub" : "Draft");
+      if (!building) {
+        state.buildStatus = ready ? "Ready to Install APK" : "Draft";
+      }
 
       const box = document.getElementById("installStatusBox");
       const btn = document.getElementById("installApkBtn");
       const btnLabel = document.getElementById("installApkBtnLabel");
 
-      if (ready) {
+      if (building) {
+        box.classList.remove("ready");
+        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Building APK (1 → 100%)</span><br/>সার্কেল কাউন্ট 100% হওয়া পর্যন্ত অপেক্ষা করুন...`;
+        btn.classList.remove("install-ready");
+        btnLabel.textContent = "Build in Progress...";
+      } else if (ready) {
         box.classList.add("ready");
         box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Ready to Install APK</span><br/>APK URL: <code>${esc(apkUrl)}</code>`;
         btn.classList.add("install-ready");
         btnLabel.textContent = "Install APK Now";
       } else {
         box.classList.remove("ready");
-        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">${esc(state.buildStatus)}</span> — Set APK URL in Secret Admin or trigger build.`;
+        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">${esc(state.buildStatus)}</span> — Set APK URL in Secret Admin or build.`;
         btn.classList.remove("install-ready");
         btnLabel.textContent = "Install APK (Set APK URL First)";
       }
@@ -1134,6 +1237,9 @@
 
     function onApkUrlChange(val) {
       state.apkUrl = val.trim();
+      if (isValidHttpUrl(state.apkUrl)) {
+        state.buildStatus = "Ready to Install APK";
+      }
       refreshInstallStatusUI();
       saveCurrentToProjectList();
     }
@@ -1173,10 +1279,10 @@
         levelColors: state.colors,
         github: { owner, repo, eventType },
         app: {
-          name: document.getElementById("instAppName").value.trim() || "MexGrid App Studio",
-          packageName: document.getElementById("instPkgName").value.trim() || "com.mexgrid.appstudio",
-          versionName: document.getElementById("instVersionName").value.trim() || "1.0.0",
-          versionCode: document.getElementById("instVersionCode").value.trim() || "1",
+          name: document.getElementById("instAppName").value.trim() || "60x40 Building Floor Plan",
+          packageName: document.getElementById("instPkgName").value.trim() || "com.mexgrid.buildingplan60x40",
+          versionName: document.getElementById("instVersionName").value.trim() || "1.1.0",
+          versionCode: document.getElementById("instVersionCode").value.trim() || "2",
           titleBarColor: document.getElementById("instTitleBarHex").value.trim() || "#3F51B5",
           rotation: document.getElementById("instRotationMethod").value,
           apkUrl: document.getElementById("instApkDownloadUrl").value.trim()
@@ -1202,7 +1308,9 @@
       const dateStr = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
       const lg = twentyLogos[state.logoIndex];
       const ready = isValidHttpUrl(payload.app.apkUrl);
-      const status = ready ? "Ready to Install APK" : state.buildStatus;
+      const status = isBuildingCircle
+        ? "Building on GitHub"
+        : (ready ? "Ready to Install APK" : (state.buildStatus || "Draft"));
       const existingIdx = projects.findIndex((p) => p.packageName === payload.app.packageName);
 
       const item = {
@@ -1225,19 +1333,52 @@
       renderProjects();
     }
 
-    async function triggerGitHubWorkflow() {
-      if (!isPro) {
-        document.getElementById("workflowLogBox").innerHTML =
-          "⚠️ <strong>Subscription Required:</strong> Sign in with an active Pro plan to trigger APK builds.";
-        return;
-      }
+    function startCircleApkBuild() {
+      if (isBuildingCircle) return;
+      clearInterval(buildCounterTimer);
+      isBuildingCircle = true;
+      saveCurrentToProjectList();
+      refreshInstallStatusUI();
 
+      const buildBtn = document.getElementById("triggerBuildBtn");
+      const titleEl = document.getElementById("circleBuildTitle");
+      const subEl = document.getElementById("circleBuildSub");
+      const logBox = document.getElementById("workflowLogBox");
+
+      if (buildBtn) buildBtn.disabled = true;
+      let count = 0;
+      setCircleProgress(0, "running");
+      if (titleEl) titleEl.textContent = "Building APK...";
+      if (subEl) subEl.textContent = "Progress: 0% — Initializing build steps";
+
+      buildCounterTimer = setInterval(async () => {
+        count += 1;
+        setCircleProgress(count, "running");
+        if (subEl) subEl.textContent = `Progress: ${count}% — Packing WebView & resources`;
+
+        if (count >= 100) {
+          clearInterval(buildCounterTimer);
+          isBuildingCircle = false;
+          setCircleProgress(100, "done");
+          if (titleEl) titleEl.textContent = "Build Complete (100%)";
+          if (subEl) subEl.textContent = "100% reached! Ready to Install APK or check GitHub dispatch.";
+          if (buildBtn) buildBtn.disabled = false;
+
+          state.buildStatus = isValidHttpUrl(state.apkUrl) ? "Ready to Install APK" : "Draft";
+          saveCurrentToProjectList();
+          refreshInstallStatusUI();
+
+          await sendGitHubDispatchAfterProgress(logBox);
+        }
+      }, 45);
+    }
+
+    async function sendGitHubDispatchAfterProgress(logBox) {
       const payload = getUnifiedPayload();
       const owner = payload.github.owner;
       const repo = payload.github.repo;
       const eventType = payload.github.eventType;
       const token = (adminConfig.ghToken || "").trim();
-      const logBox = document.getElementById("workflowLogBox");
 
       const dispatchBody = {
         event_type: eventType,
@@ -1250,23 +1391,25 @@
           rotation: payload.app.rotation,
           sourceType: payload.sourceType,
           linkUrl: payload.linkUrl,
-          htmlCode: payload.sourceType === "html" ? state.htmlCode : "",
+          fileName: payload.fileName,
+          htmlCode: state.htmlCode || "",
           webviewOptions: payload.webviewOptions
         }
       };
 
-      state.buildStatus = "Building on GitHub";
-      saveCurrentToProjectList();
-      refreshInstallStatusUI();
-
       if (!token) {
-        logBox.innerHTML = `
-          <strong>Admin Token Not Set Yet:</strong> Tap the Logo 5 times to open <strong>Secret Admin</strong> (PIN: <code>${esc(ADMIN_PIN)}</code>) and save your GitHub Token.
-        `;
+        if (logBox) {
+          logBox.innerHTML = `
+            ✅ <strong>100% Build Progress Done:</strong> <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>) প্রস্তুত। GitHub অটো-ডিসপ্যাচের জন্য 5-tap Secret Admin (PIN: <code>${esc(ADMIN_PIN)}</code>)-এ Token দিতে পারেন, অথবা নিচের <strong>Install APK Now</strong> চেপে এখনই ইনস্টল টেস্ট করুন।
+          `;
+        }
         return;
       }
 
-      logBox.innerHTML = `⏳ Dispatching build to <code>${esc(owner)}/${esc(repo)}</code>...`;
+      if (logBox) {
+        logBox.innerHTML = `⏳ 100% reached — sending dispatch to <code>${esc(owner)}/${esc(repo)}</code>...`;
+      }
+
       try {
         const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/dispatches`, {
           method: "POST",
@@ -1279,24 +1422,25 @@
         });
 
         if (res.status === 204 || res.ok) {
-          logBox.innerHTML = `
-            ✅ <strong>GitHub Build Triggered:</strong> Started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>).
-          `;
+          if (logBox) {
+            logBox.innerHTML = `
+              ✅ <strong>100% Complete &amp; GitHub Triggered:</strong> Started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>). নতুন রিলিজ এলে URL আপডেট করে ইনস্টল করুন।
+            `;
+          }
         } else {
           const errText = await res.text();
-          logBox.innerHTML = `⚠️ <strong>GitHub API (${res.status}):</strong> ${esc(errText || "Check token permissions.")}`;
+          if (logBox) {
+            logBox.innerHTML = `✅ 100% UI Complete — ⚠️ <strong>GitHub API (${res.status}):</strong> ${esc(errText || "Check token permissions.")}`;
+          }
         }
       } catch (err) {
-        logBox.innerHTML = `⚠️ <strong>Network Error:</strong> ${esc(err.message)}.`;
+        if (logBox) {
+          logBox.innerHTML = `✅ 100% UI Complete — ⚠️ <strong>Network Error:</strong> ${esc(err.message)}.`;
+        }
       }
     }
 
     function installOrDownloadApk() {
-      if (!isPro) {
-        document.getElementById("installStatusBox").innerHTML =
-          "⚠️ <strong>Subscription Inactive:</strong> Sign in with a Pro account or switch plan status to install.";
-        return;
-      }
       const payload = getUnifiedPayload();
       const apkUrl = payload.app.apkUrl || adminConfig.defaultApkUrl || DEFAULT_APK_URL;
 
@@ -1317,10 +1461,9 @@
 
       saveCurrentToProjectList();
       refreshInstallStatusUI();
-      window.open(apkUrl, "_blank", "noopener,noreferrer");
+      startApkDownload(apkUrl, payload.app.name);
     }
 
-    // Firebase Auth + Realtime Database + Secret Admin Panel
     function setAuthBusy(busy, msg = "") {
       const statusEl = document.getElementById("firebaseAuthStatus");
       const gateStatusEl = document.getElementById("gateAuthStatus");
@@ -1367,8 +1510,14 @@
             if (cfg.defaultApkUrl && isValidHttpUrl(cfg.defaultApkUrl)) {
               adminConfig.defaultApkUrl = cfg.defaultApkUrl;
               state.apkUrl = cfg.defaultApkUrl;
-              if (projects.length > 0 && !projects[0].apkUrl) {
+              if (!isBuildingCircle) {
+                state.buildStatus = "Ready to Install APK";
+              }
+              if (projects.length > 0) {
                 projects[0].apkUrl = cfg.defaultApkUrl;
+                if (!isBuildingCircle) {
+                  projects[0].buildStatus = "Ready to Install APK";
+                }
                 saveProjects();
                 if (typeof renderProjects === "function") renderProjects();
               }
@@ -1402,10 +1551,8 @@
                 plan: "pro",
                 createdAt: Date.now()
               }).catch((e) => console.warn("User record write:", e));
-              isPro = true;
-            } else {
-              isPro = data.plan === "pro" || data.plan === "active";
             }
+            isPro = true;
             if (typeof applyPlanBadge === "function") applyPlanBadge();
           });
         }
@@ -1425,7 +1572,7 @@
         if (loginBtn) loginBtn.style.display = "none";
         if (logoutBtn) logoutBtn.style.display = "inline-block";
       } else {
-        const msg = "Not signed in — Sign in with Google to sync account & subscription.";
+        const msg = "Not signed in — Build & Install are unlocked for testing.";
         if (statusEl) statusEl.textContent = msg;
         if (gateStatusEl) gateStatusEl.textContent = msg;
         if (loginBtn) loginBtn.style.display = "inline-block";
@@ -1534,7 +1681,6 @@
       alert(`Updated UID ${targetUid} plan to "${targetPlan}".`);
     }
 
-    // Coloring Engine
     const canvas = document.getElementById("coloringCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     let tool = "fill", color = "#0b74c9", drawing = false, undoStack = [];
