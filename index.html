@@ -274,7 +274,6 @@
       background: var(--success-bg); border-color: var(--success-border); color: #065f46;
     }
 
-    /* Circular APK Build Progress Widget */
     .circle-build-box {
       margin-top: 10px;
       padding: 12px;
@@ -411,10 +410,10 @@
 
       <div class="panel-box">
         <label class="field-label" for="firstPageAppName">Application Name</label>
-        <input type="text" class="input" id="firstPageAppName" value="60x40 Building Floor Plan" oninput="onFirstPageNameChange(this.value)" placeholder="Enter application name" />
+        <input type="text" class="input" id="firstPageAppName" value="MexGrid App Studio" oninput="onFirstPageNameChange(this.value)" placeholder="Enter application name" />
 
         <label class="field-label" for="firstPagePackageName">Package Name</label>
-        <input type="text" class="input" id="firstPagePackageName" value="com.mexgrid.buildingplan60x40" placeholder="com.mexgrid.appname" />
+        <input type="text" class="input" id="firstPagePackageName" value="com.mexgrid.appstudio" placeholder="com.mexgrid.appname" />
 
         <button class="primary-cta" onclick="createProjectFromFirstPage()">
           <span>+</span>
@@ -431,7 +430,7 @@
         <button class="icon-btn" onclick="showScreen('screen-projects')" title="Back">←</button>
       </div>
       <p class="page-subtitle">
-        Project: <strong id="activeDraftSummary">60x40 Building Floor Plan (com.mexgrid.buildingplan60x40)</strong><br/>
+        Project: <strong id="activeDraftSummary">MexGrid App Studio (com.mexgrid.appstudio)</strong><br/>
         Choose HTML Code, Link / URL, or File, preview full screen, then continue through Levels 1–10.
       </p>
 
@@ -496,7 +495,7 @@
         <button class="icon-btn" onclick="showScreen('screen-projects')" title="Projects">←</button>
       </div>
       <p class="page-subtitle">
-        Configure app identity, WebView toggles, and build/install your APK in one place.
+        Configure app identity, WebView toggles, and auto-fetch latest release APK from GitHub.
       </p>
 
       <div class="panel-box">
@@ -506,7 +505,7 @@
         </div>
 
         <div class="field-group" style="margin-top:12px;">
-          <label class="field-label" for="instApkDownloadUrl">APK Download URL</label>
+          <label class="field-label" for="instApkDownloadUrl">APK Download URL (Auto-Synced via Latest Release API)</label>
           <input type="url" class="input" id="instApkDownloadUrl" value="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.1.0-vc2-mexgrid-app-studio-15-48791689236/mexgrid-app-studio-v1.1.0-vc2-15.apk" oninput="onApkUrlChange(this.value)" />
         </div>
       </div>
@@ -525,11 +524,11 @@
       <div class="panel-box">
         <div class="field-group">
           <label class="field-label" for="instAppName">Application Name</label>
-          <input type="text" class="input" id="instAppName" value="60x40 Building Floor Plan" oninput="state.appName=this.value" />
+          <input type="text" class="input" id="instAppName" value="MexGrid App Studio" oninput="state.appName=this.value" />
         </div>
         <div class="field-group">
           <label class="field-label" for="instPkgName">Package Name</label>
-          <input type="text" class="input" id="instPkgName" value="com.mexgrid.buildingplan60x40" oninput="state.packageName=this.value" />
+          <input type="text" class="input" id="instPkgName" value="com.mexgrid.appstudio" oninput="state.packageName=this.value" />
         </div>
         <div class="field-group">
           <label class="field-label" for="instVersionName">Version Name</label>
@@ -599,7 +598,7 @@
         </button>
 
         <div class="engine-log" id="workflowLogBox">
-          <strong>Build Engine Ready:</strong> Configured for <code>Gourab127/mexgrid-apk-builder</code>.
+          <strong>Build Engine Ready:</strong> Auto-fetches latest release APK from <code>https://api.github.com/repos/Gourab127/mexgrid-apk-builder/releases/latest</code>.
         </div>
       </div>
     </section>
@@ -674,7 +673,7 @@
         </div>
 
         <div class="field-group">
-          <label class="field-label" for="secAdminApkUrl">Default Release APK Download URL</label>
+          <label class="field-label" for="secAdminApkUrl">Fallback APK Download URL</label>
           <input type="url" class="input" id="secAdminApkUrl" placeholder="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/..." />
         </div>
 
@@ -739,12 +738,12 @@
     const initialProjects = [
       {
         id: "1",
-        name: "60x40 Building Floor Plan",
-        packageName: "com.mexgrid.buildingplan60x40",
-        date: "11.12.2026",
+        name: "MexGrid App Studio",
+        packageName: "com.mexgrid.appstudio",
+        date: "14.12.2026",
         ver: "1.1.0 (2)",
         bg: "#0b74c9",
-        icon: "🏠",
+        icon: "📦",
         border: "#3F51B5",
         apkUrl: DEFAULT_APK_URL,
         buildStatus: "Ready to Install APK"
@@ -787,8 +786,8 @@
       (typeof window.Sketchware !== "undefined");
 
     const state = {
-      appName: "60x40 Building Floor Plan",
-      packageName: "com.mexgrid.buildingplan60x40",
+      appName: "MexGrid App Studio",
+      packageName: "com.mexgrid.appstudio",
       versionName: "1.1.0",
       versionCode: "2",
       titleBarColor: "#3F51B5",
@@ -796,7 +795,7 @@
       apkUrl: adminConfig.defaultApkUrl || DEFAULT_APK_URL,
       buildStatus: "Ready to Install APK",
       sourceType: "html",
-      htmlCode: "<!DOCTYPE html>\n<html>\n<body style='font-family:sans-serif;padding:24px;'>\n  <h2>60x40 Building Floor Plan</h2>\n  <p>Building layout test ready.</p>\n</body>\n</html>",
+      htmlCode: "<!DOCTYPE html>\n<html>\n<body style='font-family:sans-serif;padding:24px;'>\n  <h2>MexGrid App Studio</h2>\n  <p>App ready for build.</p>\n</body>\n</html>",
       linkUrl: "https://gourab127.github.io/MexGrid-App-Studio/",
       fileName: "",
       level: 1,
@@ -818,6 +817,40 @@
     document.getElementById("inputHtmlCode").value = state.htmlCode;
     if (isAndroidWebView) {
       document.getElementById("runtimeEnvSub").textContent = "Android WebView / APK Mode Enabled";
+    }
+
+    function getRepoTarget() {
+      const owner = (adminConfig.owner || ghConfig.owner || "Gourab127").trim();
+      const repo = (adminConfig.repo || ghConfig.repo || "mexgrid-apk-builder").trim();
+      const eventType = (adminConfig.eventType || ghConfig.eventType || "build-webview-apk").trim();
+      return { owner, repo, eventType };
+    }
+
+    async function resolveLatestApkUrl(fallbackUrl) {
+      const { owner, repo } = getRepoTarget();
+      const safeFallback = isValidHttpUrl(fallbackUrl)
+        ? fallbackUrl.trim()
+        : (isValidHttpUrl(state.apkUrl) ? state.apkUrl.trim() : DEFAULT_APK_URL);
+
+      const latestApiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/releases/latest`;
+      try {
+        const res = await fetch(latestApiUrl, {
+          headers: { "Accept": "application/vnd.github+json" },
+          cache: "no-store"
+        });
+        if (!res.ok) return safeFallback;
+
+        const release = await res.json();
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const apkAsset = assets.find((a) => /\.apk$/i.test(a.name || "") && isValidHttpUrl(a.browser_download_url));
+
+        if (apkAsset) {
+          return apkAsset.browser_download_url.trim();
+        }
+        return safeFallback;
+      } catch {
+        return safeFallback;
+      }
     }
 
     function registerSecretTap() {
@@ -880,10 +913,11 @@
     }
 
     function saveWorkflowSettings() {
+      const target = getRepoTarget();
       ghConfig = {
-        owner: adminConfig.owner || ghConfig.owner || "Gourab127",
-        repo: adminConfig.repo || ghConfig.repo || "mexgrid-apk-builder",
-        eventType: adminConfig.eventType || ghConfig.eventType || "build-webview-apk"
+        owner: target.owner,
+        repo: target.repo,
+        eventType: target.eventType
       };
       try { localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig)); } catch {}
     }
@@ -923,12 +957,12 @@
         el.style.borderLeftColor = p.border || "#3F51B5";
         const iconHtml = p.iconImg
           ? `<img src="${p.iconImg}" style="width:100%;height:100%;object-fit:cover;" />`
-          : esc(p.icon || "🎨");
+          : esc(p.icon || "📦");
         el.innerHTML = `
           <div class="project-icon" style="background:${p.bg || "#0b74c9"}">${iconHtml}</div>
           <div class="project-meta" onclick="openProjectInInstall('${p.id}')">
             <div class="project-title">${esc(p.name)}</div>
-            <div class="project-sub">${esc(p.packageName || "com.mexgrid.buildingplan60x40")}<br/>${esc(p.date)} • ${esc(p.ver)}</div>
+            <div class="project-sub">${esc(p.packageName || "com.mexgrid.appstudio")}<br/>${esc(p.date)} • ${esc(p.ver)}</div>
             <span class="status-badge ${ready && !building ? "ready" : ""}">${esc(statusLabel)}</span>
           </div>
           <div class="card-actions">
@@ -940,11 +974,25 @@
       });
     }
 
-    function quickInstallFromCard(id) {
+    async function quickInstallFromCard(id) {
       const found = projects.find((x) => x.id === id);
       if (!found) return;
-      if (found.apkUrl && isValidHttpUrl(found.apkUrl) && found.buildStatus !== "Building on GitHub") {
-        startApkDownload(found.apkUrl, found.name);
+      if (found.buildStatus === "Building on GitHub") {
+        openProjectInInstall(id);
+        return;
+      }
+      const latestUrl = await resolveLatestApkUrl(found.apkUrl);
+      if (latestUrl && isValidHttpUrl(latestUrl)) {
+        found.apkUrl = latestUrl;
+        found.buildStatus = "Ready to Install APK";
+        if (state.packageName === found.packageName) {
+          state.apkUrl = latestUrl;
+          const urlInput = document.getElementById("instApkDownloadUrl");
+          if (urlInput) urlInput.value = latestUrl;
+        }
+        saveProjects();
+        renderProjects();
+        startApkDownload(latestUrl, found.name);
       } else {
         openProjectInInstall(id);
       }
@@ -971,7 +1019,19 @@
     function showScreen(id) {
       document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
       document.getElementById(id).classList.add("active");
-      if (id === "screen-install") syncInstallScreen();
+      if (id === "screen-install") {
+        syncInstallScreen();
+        resolveLatestApkUrl(state.apkUrl).then((latestUrl) => {
+          if (latestUrl && isValidHttpUrl(latestUrl) && latestUrl !== state.apkUrl) {
+            state.apkUrl = latestUrl;
+            const urlInput = document.getElementById("instApkDownloadUrl");
+            if (urlInput && document.activeElement !== urlInput) {
+              urlInput.value = latestUrl;
+            }
+            refreshInstallStatusUI();
+          }
+        });
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1224,14 +1284,14 @@
         btnLabel.textContent = "Build in Progress...";
       } else if (ready) {
         box.classList.add("ready");
-        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Ready to Install APK</span><br/>APK URL: <code>${esc(apkUrl)}</code>`;
+        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Ready to Install APK</span><br/>Latest/Active URL: <code>${esc(apkUrl)}</code>`;
         btn.classList.add("install-ready");
         btnLabel.textContent = "Install APK Now";
       } else {
         box.classList.remove("ready");
-        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">${esc(state.buildStatus)}</span> — Set APK URL in Secret Admin or build.`;
+        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">${esc(state.buildStatus)}</span> — Set APK URL or publish a GitHub Release.`;
         btn.classList.remove("install-ready");
-        btnLabel.textContent = "Install APK (Set APK URL First)";
+        btnLabel.textContent = "Install APK Now";
       }
     }
 
@@ -1267,9 +1327,7 @@
     }
 
     function getUnifiedPayload() {
-      const owner = adminConfig.owner || ghConfig.owner || "Gourab127";
-      const repo = adminConfig.repo || ghConfig.repo || "mexgrid-apk-builder";
-      const eventType = adminConfig.eventType || ghConfig.eventType || "build-webview-apk";
+      const { owner, repo, eventType } = getRepoTarget();
 
       return {
         studio: "MexGrid Project Studio",
@@ -1279,8 +1337,8 @@
         levelColors: state.colors,
         github: { owner, repo, eventType },
         app: {
-          name: document.getElementById("instAppName").value.trim() || "60x40 Building Floor Plan",
-          packageName: document.getElementById("instPkgName").value.trim() || "com.mexgrid.buildingplan60x40",
+          name: document.getElementById("instAppName").value.trim() || "MexGrid App Studio",
+          packageName: document.getElementById("instPkgName").value.trim() || "com.mexgrid.appstudio",
           versionName: document.getElementById("instVersionName").value.trim() || "1.1.0",
           versionCode: document.getElementById("instVersionCode").value.trim() || "2",
           titleBarColor: document.getElementById("instTitleBarHex").value.trim() || "#3F51B5",
@@ -1400,7 +1458,7 @@
       if (!token) {
         if (logBox) {
           logBox.innerHTML = `
-            ✅ <strong>100% Build Progress Done:</strong> <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>) প্রস্তুত। GitHub অটো-ডিসপ্যাচের জন্য 5-tap Secret Admin (PIN: <code>${esc(ADMIN_PIN)}</code>)-এ Token দিতে পারেন, অথবা নিচের <strong>Install APK Now</strong> চেপে এখনই ইনস্টল টেস্ট করুন।
+            ✅ <strong>100% Build Progress Done:</strong> <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>) প্রস্তুত। <strong>Install APK Now</strong> চাপলে Latest Release API থেকে সর্বশেষ APK ডাউনলোড হবে।
           `;
         }
         return;
@@ -1424,7 +1482,7 @@
         if (res.status === 204 || res.ok) {
           if (logBox) {
             logBox.innerHTML = `
-              ✅ <strong>100% Complete &amp; GitHub Triggered:</strong> Started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>). নতুন রিলিজ এলে URL আপডেট করে ইনস্টল করুন।
+              ✅ <strong>100% Complete &amp; GitHub Triggered:</strong> Started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>). নতুন রিলিজ তৈরি হলে <strong>Install APK Now</strong> চাপলে অটোমেটিক নতুন ফাইল নামবে।
             `;
           }
         } else {
@@ -1440,13 +1498,23 @@
       }
     }
 
-    function installOrDownloadApk() {
+    async function installOrDownloadApk() {
       const payload = getUnifiedPayload();
-      const apkUrl = payload.app.apkUrl || adminConfig.defaultApkUrl || DEFAULT_APK_URL;
+      const inputUrl = payload.app.apkUrl || adminConfig.defaultApkUrl || DEFAULT_APK_URL;
+      const statusBox = document.getElementById("installStatusBox");
 
-      if (!isValidHttpUrl(apkUrl)) {
-        document.getElementById("installStatusBox").innerHTML =
-          "⚠️ <strong>APK Download URL Missing:</strong> Set a valid <code>https://...apk</code> URL first.";
+      if (statusBox) {
+        statusBox.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Checking Latest GitHub Release...</span>`;
+      }
+
+      const resolvedUrl = await resolveLatestApkUrl(inputUrl);
+      const finalUrl = isValidHttpUrl(resolvedUrl) ? resolvedUrl : inputUrl;
+
+      if (!isValidHttpUrl(finalUrl)) {
+        if (statusBox) {
+          statusBox.innerHTML =
+            "⚠️ <strong>APK Download URL Missing:</strong> Publish a GitHub Release with an <code>.apk</code> asset or set a valid URL.";
+        }
         return;
       }
 
@@ -1456,12 +1524,15 @@
       state.versionCode = payload.app.versionCode;
       state.titleBarColor = payload.app.titleBarColor;
       state.rotation = payload.app.rotation;
-      state.apkUrl = apkUrl;
+      state.apkUrl = finalUrl;
       state.buildStatus = "Ready to Install APK";
+
+      const urlInput = document.getElementById("instApkDownloadUrl");
+      if (urlInput) urlInput.value = finalUrl;
 
       saveCurrentToProjectList();
       refreshInstallStatusUI();
-      startApkDownload(apkUrl, payload.app.name);
+      startApkDownload(finalUrl, payload.app.name);
     }
 
     function setAuthBusy(busy, msg = "") {
@@ -1507,28 +1578,31 @@
         fbDb.ref("adminConfig").on("value", (snap) => {
           const cfg = snap.val();
           if (cfg && typeof cfg === "object") {
-            if (cfg.defaultApkUrl && isValidHttpUrl(cfg.defaultApkUrl)) {
+            let changed = false;
+            if (cfg.owner && cfg.owner !== adminConfig.owner) {
+              adminConfig.owner = cfg.owner;
+              changed = true;
+            }
+            if (cfg.repo && cfg.repo !== adminConfig.repo) {
+              adminConfig.repo = cfg.repo;
+              changed = true;
+            }
+            if (cfg.eventType && cfg.eventType !== adminConfig.eventType) {
+              adminConfig.eventType = cfg.eventType;
+              changed = true;
+            }
+            if (changed) saveWorkflowSettings();
+
+            if (cfg.defaultApkUrl && isValidHttpUrl(cfg.defaultApkUrl) && !isValidHttpUrl(state.apkUrl)) {
               adminConfig.defaultApkUrl = cfg.defaultApkUrl;
               state.apkUrl = cfg.defaultApkUrl;
               if (!isBuildingCircle) {
                 state.buildStatus = "Ready to Install APK";
               }
-              if (projects.length > 0) {
-                projects[0].apkUrl = cfg.defaultApkUrl;
-                if (!isBuildingCircle) {
-                  projects[0].buildStatus = "Ready to Install APK";
-                }
-                saveProjects();
-                if (typeof renderProjects === "function") renderProjects();
+              const instEl = document.getElementById("screen-install");
+              if (instEl && instEl.classList.contains("active") && typeof syncInstallScreen === "function") {
+                syncInstallScreen();
               }
-            }
-            if (cfg.owner) adminConfig.owner = cfg.owner;
-            if (cfg.repo) adminConfig.repo = cfg.repo;
-            if (cfg.eventType) adminConfig.eventType = cfg.eventType;
-            saveWorkflowSettings();
-            const instEl = document.getElementById("screen-install");
-            if (instEl && instEl.classList.contains("active") && typeof syncInstallScreen === "function") {
-              syncInstallScreen();
             }
           }
         });
