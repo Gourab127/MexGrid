@@ -302,12 +302,8 @@
       opacity: 0;
       transition: opacity 0.2s ease;
     }
-    .circle-ring-wrap.running .circle-ring-spinner {
-      opacity: 1;
-    }
-    .circle-ring-wrap.done .circle-ring-spinner {
-      opacity: 0;
-    }
+    .circle-ring-wrap.running .circle-ring-spinner { opacity: 1; }
+    .circle-ring-wrap.done .circle-ring-spinner { opacity: 0; }
     .circle-progress-disc {
       width: 56px;
       height: 56px;
@@ -495,7 +491,7 @@
         <button class="icon-btn" onclick="showScreen('screen-projects')" title="Projects">←</button>
       </div>
       <p class="page-subtitle">
-        Configure app identity, WebView toggles, and auto-fetch latest release APK from GitHub.
+        Configure app identity, WebView toggles, and auto-fetch latest build APK from Firebase / GitHub Release.
       </p>
 
       <div class="panel-box">
@@ -505,8 +501,8 @@
         </div>
 
         <div class="field-group" style="margin-top:12px;">
-          <label class="field-label" for="instApkDownloadUrl">APK Download URL (Auto-Synced via Latest Release API)</label>
-          <input type="url" class="input" id="instApkDownloadUrl" value="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.1.0-vc2-mexgrid-app-studio-15-48791689236/mexgrid-app-studio-v1.1.0-vc2-15.apk" oninput="onApkUrlChange(this.value)" />
+          <label class="field-label" for="instApkDownloadUrl">Latest APK Download URL (Firebase / Latest Release)</label>
+          <input type="url" class="input" id="instApkDownloadUrl" value="" oninput="onApkUrlChange(this.value)" placeholder="Auto-synced from latest build / release" />
         </div>
       </div>
 
@@ -532,11 +528,11 @@
         </div>
         <div class="field-group">
           <label class="field-label" for="instVersionName">Version Name</label>
-          <input type="text" class="input" id="instVersionName" value="1.1.0" oninput="state.versionName=this.value" />
+          <input type="text" class="input" id="instVersionName" value="1.2.0" oninput="state.versionName=this.value" />
         </div>
         <div class="field-group">
           <label class="field-label" for="instVersionCode">Version Code</label>
-          <input type="text" class="input" id="instVersionCode" value="2" oninput="state.versionCode=this.value" />
+          <input type="text" class="input" id="instVersionCode" value="3" oninput="state.versionCode=this.value" />
         </div>
       </div>
 
@@ -598,7 +594,7 @@
         </button>
 
         <div class="engine-log" id="workflowLogBox">
-          <strong>Build Engine Ready:</strong> Auto-fetches latest release APK from <code>https://api.github.com/repos/Gourab127/mexgrid-apk-builder/releases/latest</code>.
+          <strong>Build Engine Ready:</strong> Checks <code>latestBuild.json</code> &amp; <code>https://api.github.com/repos/Gourab127/mexgrid-apk-builder/releases/latest</code>.
         </div>
       </div>
     </section>
@@ -673,8 +669,8 @@
         </div>
 
         <div class="field-group">
-          <label class="field-label" for="secAdminApkUrl">Fallback APK Download URL</label>
-          <input type="url" class="input" id="secAdminApkUrl" placeholder="https://github.com/Gourab127/mexgrid-apk-builder/releases/download/..." />
+          <label class="field-label" for="secAdminApkUrl">Manual APK Download URL Override (Optional)</label>
+          <input type="url" class="input" id="secAdminApkUrl" placeholder="Leave empty to always use latest build / release APK" />
         </div>
 
         <div class="field-group">
@@ -718,11 +714,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
-    const STORAGE_KEY = "mexgrid_unified_projects_v3";
+    const STORAGE_KEY = "mexgrid_unified_projects_v4";
     const GH_CONFIG_KEY = "mexgrid_gh_workflow_v1";
-    const SECRET_ADMIN_KEY = "mexgrid_secret_admin_v1";
+    const SECRET_ADMIN_KEY = "mexgrid_secret_admin_v2";
     const ADMIN_PIN = "2026";
-    const DEFAULT_APK_URL = "https://github.com/Gourab127/mexgrid-apk-builder/releases/download/v1.1.0-vc2-mexgrid-app-studio-15-48791689236/mexgrid-app-studio-v1.1.0-vc2-15.apk";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDSbe9b2mFZInlCnozNA8ss6jzjYrhQ6go",
@@ -741,11 +736,11 @@
         name: "MexGrid App Studio",
         packageName: "com.mexgrid.appstudio",
         date: "14.12.2026",
-        ver: "1.1.0 (2)",
+        ver: "1.2.0 (3)",
         bg: "#0b74c9",
         icon: "📦",
         border: "#3F51B5",
-        apkUrl: DEFAULT_APK_URL,
+        apkUrl: "",
         buildStatus: "Ready to Install APK"
       }
     ];
@@ -756,7 +751,7 @@
 
     let adminConfig = {
       ghToken: "",
-      defaultApkUrl: DEFAULT_APK_URL,
+      defaultApkUrl: "",
       owner: "Gourab127",
       repo: "mexgrid-apk-builder",
       eventType: "build-webview-apk"
@@ -788,11 +783,11 @@
     const state = {
       appName: "MexGrid App Studio",
       packageName: "com.mexgrid.appstudio",
-      versionName: "1.1.0",
-      versionCode: "2",
+      versionName: "1.2.0",
+      versionCode: "3",
       titleBarColor: "#3F51B5",
       rotation: "Auto Rotate",
-      apkUrl: adminConfig.defaultApkUrl || DEFAULT_APK_URL,
+      apkUrl: "",
       buildStatus: "Ready to Install APK",
       sourceType: "html",
       htmlCode: "<!DOCTYPE html>\n<html>\n<body style='font-family:sans-serif;padding:24px;'>\n  <h2>MexGrid App Studio</h2>\n  <p>App ready for build.</p>\n</body>\n</html>",
@@ -826,31 +821,89 @@
       return { owner, repo, eventType };
     }
 
-    async function resolveLatestApkUrl(fallbackUrl) {
-      const { owner, repo } = getRepoTarget();
-      const safeFallback = isValidHttpUrl(fallbackUrl)
-        ? fallbackUrl.trim()
-        : (isValidHttpUrl(state.apkUrl) ? state.apkUrl.trim() : DEFAULT_APK_URL);
+    function isValidHttpUrl(u) {
+      return /^https?:\/\/.+/i.test(String(u || "").trim());
+    }
 
-      const latestApiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/releases/latest`;
+    async function fetchLatestBuildFromFirebase() {
+      const dbUrl = (firebaseConfig.databaseURL || "").trim().replace(/\/+$/, "");
+      if (!dbUrl) return null;
+      try {
+        const res = await fetch(`${dbUrl}/latestBuild.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && isValidHttpUrl(data.latestApkUrl)) {
+          return {
+            url: data.latestApkUrl.trim(),
+            appName: data.appName || "",
+            packageName: data.packageName || "",
+            tagName: data.tagName || "",
+            source: "firebase-latestBuild"
+          };
+        }
+      } catch {}
+      return null;
+    }
+
+    async function fetchLatestReleaseApkFromGitHub() {
+      const { owner, repo } = getRepoTarget();
+      const latestApiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/releases/latest?t=${Date.now()}`;
       try {
         const res = await fetch(latestApiUrl, {
           headers: { "Accept": "application/vnd.github+json" },
           cache: "no-store"
         });
-        if (!res.ok) return safeFallback;
-
+        if (!res.ok) return null;
         const release = await res.json();
         const assets = Array.isArray(release.assets) ? release.assets : [];
         const apkAsset = assets.find((a) => /\.apk$/i.test(a.name || "") && isValidHttpUrl(a.browser_download_url));
-
         if (apkAsset) {
-          return apkAsset.browser_download_url.trim();
+          return {
+            url: apkAsset.browser_download_url.trim(),
+            fileName: apkAsset.name,
+            tagName: release.tag_name || "",
+            source: "github-releases-latest"
+          };
         }
-        return safeFallback;
-      } catch {
-        return safeFallback;
+      } catch {}
+      return null;
+    }
+
+    // Priority: 1. Firebase latestBuild.json -> 2. GitHub releases/latest -> 3. Manual/input URL if explicitly set
+    async function resolveLatestApkInfo(preferredUrl = "") {
+      const fbLatest = await fetchLatestBuildFromFirebase();
+      if (fbLatest) return fbLatest;
+
+      const ghLatest = await fetchLatestReleaseApkFromGitHub();
+      if (ghLatest) return ghLatest;
+
+      const manualOverride = isValidHttpUrl(adminConfig.defaultApkUrl) ? adminConfig.defaultApkUrl.trim() : "";
+      if (manualOverride) {
+        return { url: manualOverride, source: "admin-override" };
       }
+
+      if (isValidHttpUrl(preferredUrl)) {
+        return { url: preferredUrl.trim(), source: "current-input" };
+      }
+
+      return null;
+    }
+
+    function applyResolvedApkUrl(resolved, persistProject = true) {
+      if (!resolved || !isValidHttpUrl(resolved.url)) return false;
+      state.apkUrl = resolved.url;
+      if (!isBuildingCircle) {
+        state.buildStatus = "Ready to Install APK";
+      }
+      const urlInput = document.getElementById("instApkDownloadUrl");
+      if (urlInput && document.activeElement !== urlInput) {
+        urlInput.value = resolved.url;
+      }
+      if (persistProject) {
+        saveCurrentToProjectList();
+      }
+      refreshInstallStatusUI(resolved.source);
+      return true;
     }
 
     function registerSecretTap() {
@@ -926,10 +979,6 @@
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    function isValidHttpUrl(u) {
-      return /^https?:\/\/.+/i.test(String(u || "").trim());
-    }
-
     function startApkDownload(url, appTitle) {
       if (window.Android && typeof window.Android.downloadAndInstallApk === "function") {
         window.Android.downloadAndInstallApk(url, appTitle || state.appName);
@@ -951,7 +1000,7 @@
       projects.forEach((p) => {
         const ready = Boolean(p.apkUrl && isValidHttpUrl(p.apkUrl));
         const building = p.buildStatus === "Building on GitHub";
-        const statusLabel = building ? "Building on GitHub" : (ready ? "Ready to Install APK" : (p.buildStatus || "Draft"));
+        const statusLabel = building ? "Building on GitHub" : (ready ? "Ready to Install APK" : "Check Latest Release");
         const el = document.createElement("div");
         el.className = "project-card";
         el.style.borderLeftColor = p.border || "#3F51B5";
@@ -966,7 +1015,7 @@
             <span class="status-badge ${ready && !building ? "ready" : ""}">${esc(statusLabel)}</span>
           </div>
           <div class="card-actions">
-            <button class="install-chip-btn ${ready && !building ? "ready" : ""}" onclick="quickInstallFromCard('${p.id}')">${building ? "Building..." : (ready ? "Install APK" : "Build")}</button>
+            <button class="install-chip-btn ${ready && !building ? "ready" : ""}" onclick="quickInstallFromCard('${p.id}')">${building ? "Building..." : "Install APK"}</button>
             <button class="delete-box" onclick="removeProject('${p.id}')" title="Delete">🗑</button>
           </div>
         `;
@@ -981,18 +1030,18 @@
         openProjectInInstall(id);
         return;
       }
-      const latestUrl = await resolveLatestApkUrl(found.apkUrl);
-      if (latestUrl && isValidHttpUrl(latestUrl)) {
-        found.apkUrl = latestUrl;
+      const resolved = await resolveLatestApkInfo(found.apkUrl);
+      if (resolved && isValidHttpUrl(resolved.url)) {
+        found.apkUrl = resolved.url;
         found.buildStatus = "Ready to Install APK";
         if (state.packageName === found.packageName) {
-          state.apkUrl = latestUrl;
+          state.apkUrl = resolved.url;
           const urlInput = document.getElementById("instApkDownloadUrl");
-          if (urlInput) urlInput.value = latestUrl;
+          if (urlInput) urlInput.value = resolved.url;
         }
         saveProjects();
         renderProjects();
-        startApkDownload(latestUrl, found.name);
+        startApkDownload(resolved.url, found.name);
       } else {
         openProjectInInstall(id);
       }
@@ -1003,7 +1052,7 @@
       if (found) {
         state.appName = found.name;
         state.packageName = found.packageName || sanitizePackageName(found.name);
-        state.apkUrl = found.apkUrl || adminConfig.defaultApkUrl || DEFAULT_APK_URL;
+        state.apkUrl = found.apkUrl || "";
         state.buildStatus = found.buildStatus || (isValidHttpUrl(state.apkUrl) ? "Ready to Install APK" : "Draft");
       }
       syncInstallScreen();
@@ -1021,14 +1070,9 @@
       document.getElementById(id).classList.add("active");
       if (id === "screen-install") {
         syncInstallScreen();
-        resolveLatestApkUrl(state.apkUrl).then((latestUrl) => {
-          if (latestUrl && isValidHttpUrl(latestUrl) && latestUrl !== state.apkUrl) {
-            state.apkUrl = latestUrl;
-            const urlInput = document.getElementById("instApkDownloadUrl");
-            if (urlInput && document.activeElement !== urlInput) {
-              urlInput.value = latestUrl;
-            }
-            refreshInstallStatusUI();
+        resolveLatestApkInfo(state.apkUrl).then((resolved) => {
+          if (resolved && isValidHttpUrl(resolved.url)) {
+            applyResolvedApkUrl(resolved, true);
           }
         });
       }
@@ -1264,7 +1308,7 @@
       }
     }
 
-    function refreshInstallStatusUI() {
+    function refreshInstallStatusUI(sourceLabel = "") {
       const apkUrl = document.getElementById("instApkDownloadUrl").value.trim();
       const ready = isValidHttpUrl(apkUrl);
       const building = isBuildingCircle;
@@ -1284,14 +1328,15 @@
         btnLabel.textContent = "Build in Progress...";
       } else if (ready) {
         box.classList.add("ready");
-        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Ready to Install APK</span><br/>Latest/Active URL: <code>${esc(apkUrl)}</code>`;
+        const viaText = sourceLabel ? ` (${esc(sourceLabel)})` : "";
+        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Ready to Install APK</span>${viaText}<br/>Active URL: <code>${esc(apkUrl)}</code>`;
         btn.classList.add("install-ready");
         btnLabel.textContent = "Install APK Now";
       } else {
         box.classList.remove("ready");
-        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">${esc(state.buildStatus)}</span> — Set APK URL or publish a GitHub Release.`;
+        box.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Waiting for Latest Build / Release APK</span> — Run GitHub workflow or publish a Release.`;
         btn.classList.remove("install-ready");
-        btnLabel.textContent = "Install APK Now";
+        btnLabel.textContent = "Check Latest APK";
       }
     }
 
@@ -1300,7 +1345,7 @@
       if (isValidHttpUrl(state.apkUrl)) {
         state.buildStatus = "Ready to Install APK";
       }
-      refreshInstallStatusUI();
+      refreshInstallStatusUI("manual");
       saveCurrentToProjectList();
     }
 
@@ -1312,7 +1357,7 @@
       document.getElementById("instTitleBarHex").value = state.titleBarColor;
       document.getElementById("instTitleBarPicker").value = /^#[0-9A-Fa-f]{6}$/.test(state.titleBarColor) ? state.titleBarColor : "#3F51B5";
       document.getElementById("instRotationMethod").value = state.rotation;
-      document.getElementById("instApkDownloadUrl").value = state.apkUrl || adminConfig.defaultApkUrl || DEFAULT_APK_URL;
+      document.getElementById("instApkDownloadUrl").value = state.apkUrl || "";
 
       const box = document.getElementById("finalAppIconBox");
       if (state.logoType === "custom" && state.customLogoDataUrl) {
@@ -1339,8 +1384,8 @@
         app: {
           name: document.getElementById("instAppName").value.trim() || "MexGrid App Studio",
           packageName: document.getElementById("instPkgName").value.trim() || "com.mexgrid.appstudio",
-          versionName: document.getElementById("instVersionName").value.trim() || "1.1.0",
-          versionCode: document.getElementById("instVersionCode").value.trim() || "2",
+          versionName: document.getElementById("instVersionName").value.trim() || "1.2.0",
+          versionCode: document.getElementById("instVersionCode").value.trim() || "3",
           titleBarColor: document.getElementById("instTitleBarHex").value.trim() || "#3F51B5",
           rotation: document.getElementById("instRotationMethod").value,
           apkUrl: document.getElementById("instApkDownloadUrl").value.trim()
@@ -1419,14 +1464,18 @@
           isBuildingCircle = false;
           setCircleProgress(100, "done");
           if (titleEl) titleEl.textContent = "Build Complete (100%)";
-          if (subEl) subEl.textContent = "100% reached! Ready to Install APK or check GitHub dispatch.";
+          if (subEl) subEl.textContent = "100% reached! Syncing latest APK info...";
           if (buildBtn) buildBtn.disabled = false;
 
-          state.buildStatus = isValidHttpUrl(state.apkUrl) ? "Ready to Install APK" : "Draft";
-          saveCurrentToProjectList();
-          refreshInstallStatusUI();
-
           await sendGitHubDispatchAfterProgress(logBox);
+          const resolved = await resolveLatestApkInfo("");
+          if (resolved && isValidHttpUrl(resolved.url)) {
+            applyResolvedApkUrl(resolved, true);
+          } else {
+            state.buildStatus = "Draft";
+            saveCurrentToProjectList();
+            refreshInstallStatusUI();
+          }
         }
       }, 45);
     }
@@ -1458,7 +1507,7 @@
       if (!token) {
         if (logBox) {
           logBox.innerHTML = `
-            ✅ <strong>100% Build Progress Done:</strong> <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>) প্রস্তুত। <strong>Install APK Now</strong> চাপলে Latest Release API থেকে সর্বশেষ APK ডাউনলোড হবে।
+            ✅ <strong>100% Build Progress Done:</strong> <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>)। (No GitHub token saved in Secret Admin—ensure GitHub workflow ran &amp; uploaded the new APK.)
           `;
         }
         return;
@@ -1482,7 +1531,7 @@
         if (res.status === 204 || res.ok) {
           if (logBox) {
             logBox.innerHTML = `
-              ✅ <strong>100% Complete &amp; GitHub Triggered:</strong> Started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>). নতুন রিলিজ তৈরি হলে <strong>Install APK Now</strong> চাপলে অটোমেটিক নতুন ফাইল নামবে।
+              ✅ <strong>100% Complete &amp; GitHub Triggered:</strong> Started for <b>${esc(payload.app.name)}</b> (<code>${esc(payload.app.packageName)}</code>). GitHub Actions শেষ হলে নতুন APK অটোমেটিক ধরা পড়বে।
             `;
           }
         } else {
@@ -1500,20 +1549,20 @@
 
     async function installOrDownloadApk() {
       const payload = getUnifiedPayload();
-      const inputUrl = payload.app.apkUrl || adminConfig.defaultApkUrl || DEFAULT_APK_URL;
       const statusBox = document.getElementById("installStatusBox");
 
       if (statusBox) {
-        statusBox.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Checking Latest GitHub Release...</span>`;
+        statusBox.innerHTML = `<strong>Status:</strong> <span id="installStatusText">Checking Latest Build / GitHub Release...</span>`;
       }
 
-      const resolvedUrl = await resolveLatestApkUrl(inputUrl);
-      const finalUrl = isValidHttpUrl(resolvedUrl) ? resolvedUrl : inputUrl;
+      const resolved = await resolveLatestApkInfo(payload.app.apkUrl);
+      const finalUrl = resolved && isValidHttpUrl(resolved.url) ? resolved.url : "";
 
-      if (!isValidHttpUrl(finalUrl)) {
+      if (!finalUrl) {
         if (statusBox) {
+          statusBox.classList.remove("ready");
           statusBox.innerHTML =
-            "⚠️ <strong>APK Download URL Missing:</strong> Publish a GitHub Release with an <code>.apk</code> asset or set a valid URL.";
+            "⚠️ <strong>No New APK Found Yet:</strong> GitHub Actions রান শেষ হয়ে নতুন Release/.apk আপলোড না হওয়া পর্যন্ত পুরনো ফাইল দেখানো হচ্ছে না।";
         }
         return;
       }
@@ -1531,7 +1580,7 @@
       if (urlInput) urlInput.value = finalUrl;
 
       saveCurrentToProjectList();
-      refreshInstallStatusUI();
+      refreshInstallStatusUI(resolved.source);
       startApkDownload(finalUrl, payload.app.name);
     }
 
@@ -1592,18 +1641,16 @@
               changed = true;
             }
             if (changed) saveWorkflowSettings();
+          }
+        });
 
-            if (cfg.defaultApkUrl && isValidHttpUrl(cfg.defaultApkUrl) && !isValidHttpUrl(state.apkUrl)) {
-              adminConfig.defaultApkUrl = cfg.defaultApkUrl;
-              state.apkUrl = cfg.defaultApkUrl;
-              if (!isBuildingCircle) {
-                state.buildStatus = "Ready to Install APK";
-              }
-              const instEl = document.getElementById("screen-install");
-              if (instEl && instEl.classList.contains("active") && typeof syncInstallScreen === "function") {
-                syncInstallScreen();
-              }
-            }
+        fbDb.ref("latestBuild").on("value", (snap) => {
+          const lb = snap.val();
+          if (lb && isValidHttpUrl(lb.latestApkUrl)) {
+            applyResolvedApkUrl({
+              url: lb.latestApkUrl.trim(),
+              source: "firebase-latestBuild"
+            }, true);
           }
         });
       }
@@ -1704,7 +1751,7 @@
       const panel = document.getElementById("secretAdminPanel");
       panel.style.display = "block";
       document.getElementById("secAdminGhToken").value = adminConfig.ghToken || "";
-      document.getElementById("secAdminApkUrl").value = adminConfig.defaultApkUrl || DEFAULT_APK_URL;
+      document.getElementById("secAdminApkUrl").value = adminConfig.defaultApkUrl || "";
       document.getElementById("secAdminOwner").value = adminConfig.owner || "Gourab127";
       document.getElementById("secAdminRepo").value = adminConfig.repo || "mexgrid-apk-builder";
       document.getElementById("secAdminEventType").value = adminConfig.eventType || "build-webview-apk";
@@ -1713,7 +1760,7 @@
 
     async function saveSecretAdminConfig() {
       adminConfig.ghToken = document.getElementById("secAdminGhToken").value.trim();
-      adminConfig.defaultApkUrl = document.getElementById("secAdminApkUrl").value.trim() || DEFAULT_APK_URL;
+      adminConfig.defaultApkUrl = document.getElementById("secAdminApkUrl").value.trim();
       adminConfig.owner = document.getElementById("secAdminOwner").value.trim() || "Gourab127";
       adminConfig.repo = document.getElementById("secAdminRepo").value.trim() || "mexgrid-apk-builder";
       adminConfig.eventType = document.getElementById("secAdminEventType").value.trim() || "build-webview-apk";
@@ -1721,13 +1768,14 @@
       try { localStorage.setItem(SECRET_ADMIN_KEY, JSON.stringify(adminConfig)); } catch {}
       saveWorkflowSettings();
 
-      state.apkUrl = adminConfig.defaultApkUrl;
-      state.buildStatus = isValidHttpUrl(state.apkUrl) ? "Ready to Install APK" : "Draft";
+      if (isValidHttpUrl(adminConfig.defaultApkUrl)) {
+        state.apkUrl = adminConfig.defaultApkUrl;
+        state.buildStatus = "Ready to Install APK";
+      }
 
       if (fbDb) {
         try {
           await fbDb.ref("adminConfig").update({
-            defaultApkUrl: adminConfig.defaultApkUrl,
             owner: adminConfig.owner,
             repo: adminConfig.repo,
             eventType: adminConfig.eventType,
@@ -1738,8 +1786,13 @@
         }
       }
 
-      saveCurrentToProjectList();
-      syncInstallScreen();
+      const resolved = await resolveLatestApkInfo(state.apkUrl);
+      if (resolved && isValidHttpUrl(resolved.url)) {
+        applyResolvedApkUrl(resolved, true);
+      } else {
+        saveCurrentToProjectList();
+        syncInstallScreen();
+      }
       alert("Secret Admin Config saved!");
     }
 
@@ -1876,6 +1929,11 @@
     drawColoringTemplate("mandala");
     syncAuthGateVisibility();
     initFirebaseSystem();
+    resolveLatestApkInfo("").then((resolved) => {
+      if (resolved && isValidHttpUrl(resolved.url)) {
+        applyResolvedApkUrl(resolved, true);
+      }
+    });
   </script>
 </body>
 </html>
